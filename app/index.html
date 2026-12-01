@@ -689,6 +689,15 @@ function voice(){
     <div class="card kpi"><span>Live pickups</span><b>${t.human + t.unsure}</b></div>
     <div class="card kpi"><span>Leads waiting</span><b>${DSTATS ? DSTATS.queued : '—'}</b></div>
   </div>
+  <div class="card" id="testcall"><h2>Test call</h2>
+    <p class="note">Rings a phone so you can hear Emma. It goes through the locked Test Dialer using your saved login, so no password is needed. It only calls the number you type here, never your leads.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <input id="tc-phone" type="tel" inputmode="tel" placeholder="Your phone, e.g. 929 555 1234" value="${esc(store.get('tcPhone') || '')}" style="flex:1;min-width:180px">
+      <button class="btn btn-gold" data-tc="normal">Normal call</button>
+      <button class="btn btn-line" data-tc="reminder">Reminder call</button>
+    </div>
+    <p class="note" id="tc-msg"></p>
+  </div>
   <div class="grid g2">
     <div class="card"><h2>Dialer</h2>
       <div class="toggle" style="border:0"><span>Status</span><span class="pill ${stCls}">${stTxt}</span></div>
@@ -1090,6 +1099,17 @@ function ladderPreview(){ const el = $('#ladder'); if (!el) return; const s = DR
 
 function bind(){
   bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'texting') bindTexting();
+  document.querySelectorAll('[data-tc]').forEach(b => b.onclick = async () => {   // Test call button (AI caller & dialer page)
+    const ph = ($('#tc-phone') || {}).value || '', msg = $('#tc-msg');
+    store.set('tcPhone', ph, true);
+    document.querySelectorAll('[data-tc]').forEach(x => x.disabled = true);
+    msg.textContent = 'Placing the call...';
+    try {
+      const r = await call(API, { op: 'test_call', phone: ph, reminder: b.dataset.tc === 'reminder' });
+      msg.textContent = r.ok ? (r.message || 'Calling now, pick up your phone.') : (r.error || r.message || 'Could not place the call.');
+    } catch (e) { msg.textContent = e.auth ? 'Your login expired. Sign in again.' : 'Could not place the call: ' + e.message; }
+    setTimeout(() => document.querySelectorAll('[data-tc]').forEach(x => x.disabled = false), 3000);
+  });
   document.querySelectorAll('[data-k]').forEach(el => el.oninput = el.onchange = () => {
     const k = el.dataset.k; let v = el.type === 'checkbox' ? el.checked : el.value;
     if ('num' in el.dataset) v = Number(v);
