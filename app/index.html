@@ -332,8 +332,8 @@ function drillList(k, days) {   // the people behind one card, for the chosen da
   }
   if (k === 'voicemails') {
     const list = ((DSTATS || {}).vm || []).filter(v => inR(v.at)).sort((x, y) => y.at - x.at);
-    return { note: list.length ? list.length + ' voicemails left (names are recorded from Nov 23, 2026 on; older days only have totals).' : 'No voicemails with names in this range. Names are recorded from Nov 23, 2026 on; older days only have totals.', head: ['When', 'Business', 'Phone', 'Owner'],
-      rows: list.map(v => row(when(v.at), esc(v.n || 'Unknown') + (v.c ? ' <span class="note">· ' + esc(v.c) + '</span>' : ''), ph(v.p), esc(v.o || ''))) };
+    return { note: list.length ? list.length + ' voicemails left (names are recorded from Nov 23, 2026 on; older days only have totals).' : 'No voicemails with names in this range. Names are recorded from Nov 23, 2026 on; older days only have totals.', head: ['When', 'Business', 'Phone', 'Owner · version'],
+      rows: list.map(v => row(when(v.at), esc(v.n || 'Unknown') + (v.c ? ' <span class="note">· ' + esc(v.c) + '</span>' : ''), ph(v.p), esc(v.o || '') + (v.v === 'emma' ? ' <span class="pill">Emma</span>' : v.v === 'file' ? ' <span class="pill">Recorded</span>' : ''))) };
   }
   if ((k === 'scraped' || k === 'landlines') && !(STATE.items || []).some(i => i.k === k && inR(i.t))) return { note: 'Scrape details are recorded from Nov 23, 2026 on. Your next scrape run will show up here' + (k === 'scraped' ? ' (one row per run, with what was filtered out).' : ' (every business that made it through, ready to call).'), head: [], rows: [] };
   const list = (STATE.items || []).filter(i => i.k === k && inR(i.t));
@@ -676,6 +676,36 @@ function pricing(){
   </div>${savebar()}`;
 }
 
+function vmSplitStats(){
+  // Voicemail split test: who heard which version, and who texted back after it (any text from that number after the voicemail).
+  const cv = {}; for (const c of (STATE.convos || [])) if (!c.test) cv[c.phone] = c;
+  const r = { emma: { n: 0, tb: 0 }, file: { n: 0, tb: 0 } }, seen = {};
+  for (const v of ((DSTATS || {}).vm || [])) {
+    if (!r[v.v] || !v.p || seen[v.p]) continue;   // only tagged voicemails (from the split test on); one per business
+    seen[v.p] = 1; r[v.v].n++;
+    const c = cv[v.p];
+    if (c && ((c.lastInbound || 0) >= v.at || (c.history || []).some(m => m.role === 'user' && (m.at || 0) >= v.at))) r[v.v].tb++;
+  }
+  return r;
+}
+function vmSplitBox(d){
+  const r = vmSplitStats();
+  if (d.voicemailMode !== 'split' && !r.emma.n && !r.file.n) return '';
+  const pct = x => x.n ? (100 * x.tb / x.n).toFixed(1) + '%' : '–';
+  const need = 500, done = Math.min(r.emma.n, r.file.n);
+  let verdict;
+  if (done < need) verdict = `Keep going: ${done} of ${need} voicemails per side so far. Don't call a winner yet.`;
+  else {
+    const a = r.emma.tb / r.emma.n, b = r.file.tb / r.file.n, p = (r.emma.tb + r.file.tb) / (r.emma.n + r.file.n);
+    const se = Math.sqrt(p * (1 - p) * (1 / r.emma.n + 1 / r.file.n)), z = se ? (a - b) / se : 0;
+    verdict = z >= 2 ? '<b>Emma personal wins.</b> Switch to "Emma, personal".' : z <= -2 ? '<b>Recorded file wins.</b> Switch to "Recorded file" and save the money.'
+      : 'Too close to call. Keep the cheaper one: <b>Recorded file</b>.';
+  }
+  const row = (k, l) => `<tr><td>${l}</td><td>${r[k].n}</td><td>${r[k].tb}</td><td><b>${pct(r[k])}</b></td></tr>`;
+  return `<div class="card" style="margin-top:10px;padding:12px"><h2 style="margin:0 0 6px">Voicemail split test</h2>
+    <table style="width:100%"><tr><th align="left">Version</th><th align="left">Voicemails</th><th align="left">Texted back</th><th align="left">Rate</th></tr>${row('emma', 'Emma, personal')}${row('file', 'Recorded file')}</table>
+    <p class="note" style="margin-top:6px">${verdict}</p></div>`;
+}
 function voice(){
   const s = DRAFT;
   const d = Object.assign({ dailyTarget:50, enabled:false, startHour:9, endHour:20, liveAction:'hangup', voicemailUrl:'', perNumberCap:100, connectionId:'' }, s.dialer || {});
@@ -705,7 +735,7 @@ function voice(){
       <div class="grid g2"><div class="field"><label>Start calling at (their local time)</label><select data-d="startHour" data-num>${[8,9,10,11,12].map(h => `<option value="${h}" ${d.startHour===h?'selected':''}>${h > 12 ? h-12 : h}${h < 12 ? ' AM' : ' PM'}</option>`).join('')}</select></div>
       <div class="field"><label>Stop calling at</label><select data-d="endHour" data-num>${[16,17,18,19,20].map(h => `<option value="${h}" ${d.endHour===h?'selected':''}>${h-12} PM</option>`).join('')}</select><p class="note">Never later than 8 PM (some states, like Florida, require it).</p></div></div>
       <div class="toggle"><span>Leave voicemails<br><span class="note">Turn off until texting is approved (the voicemail asks people to text back)</span></span><input type="checkbox" data-dvm ${d.voicemailOff?'':'checked'}></div>
-      <div class="field"><label>Who leaves the voicemail</label><select data-d="voicemailMode"><option value="emma" ${d.voicemailMode==='emma'?'selected':''}>Emma, personal (business name, already built, 3-minute call; worded differently each time)</option><option value="file" ${d.voicemailMode!=='emma'?'selected':''}>Recorded file</option></select><p class="note">Second calls get a follow-up version ("it's Emma again"). Have your lawyer OK AI voicemails before turning them on.</p></div>
+      <div class="field"><label>Who leaves the voicemail</label><select data-d="voicemailMode"><option value="emma" ${d.voicemailMode==='emma'?'selected':''}>Emma, personal (business name, already built, 3-minute call; worded differently each time)</option><option value="split" ${d.voicemailMode==='split'?'selected':''}>Split test: half Emma, half recorded file</option><option value="file" ${!['emma','split'].includes(d.voicemailMode)?'selected':''}>Recorded file</option></select><p class="note">Second calls get a follow-up version ("it's Emma again"). Have your lawyer OK AI voicemails before turning them on.</p>${vmSplitBox(d)}</div>
       ${ready ? '' : '<p class="note">Add your Telnyx numbers and the Call Control App ID, save, then switch it on.</p>'}
       <div class="field"><label>Calls per day</label><input type="number" min="0" max="5000" data-d="dailyTarget" data-num value="${d.dailyTarget}"><p class="note">Start at 50, then ramp up.</p></div>
       <div class="field"><label>Max calls per number per day</label><input type="number" min="10" max="300" data-d="perNumberCap" data-num value="${d.perNumberCap}"></div>
