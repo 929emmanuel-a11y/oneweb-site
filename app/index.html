@@ -53,6 +53,10 @@ textarea{min-height:90px;resize:vertical}
 .tot{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}.tot div,.totc{background:var(--bg3);border-radius:10px;padding:10px 12px;border:0;text-align:left;color:var(--txt);cursor:pointer;font:inherit}.totc:hover{outline:1px solid var(--line)}.totc.on{outline:1px solid var(--gold)}.totc b{display:block;font-size:22px;font-family:var(--serif);font-weight:400}.totc span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}.drill{margin-top:16px;border:1px solid;border-radius:14px;padding:16px;background:var(--bg2)}input[type=date]{background:var(--bg3);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;margin-left:6px;color-scheme:dark}.tot b{display:block;font-size:22px;font-family:var(--serif);font-weight:400}.tot span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;background:var(--bg3);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .pill.preview_requested{color:var(--gold2)}.pill.ready_to_pay,.pill.won{color:var(--ok)}.pill.needs_human{color:var(--warn)}.pill.lost,.pill.opted_out{color:var(--bad)}
+.pill.st{align-self:flex-start;flex:none;white-space:nowrap;line-height:1.5;font-weight:600}
+.pill.st.preview_requested{background:rgba(212,175,55,.14)}
+.pill.st.won{background:rgba(52,211,153,.14)}
+.pill.st.lost{background:rgba(248,113,113,.12)}
 .convos{display:grid;grid-template-columns:320px 1fr;gap:18px}
 .clist{max-height:70vh;overflow:auto}
 .citem{padding:12px;border-radius:10px;cursor:pointer;border:1px solid transparent}.citem:hover{background:var(--bg3)}.citem.on{border-color:var(--gold)}
@@ -981,7 +985,7 @@ function bookings(){
   const row = b => `<div class="card" style="padding:16px">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>${b.owner ? esc(b.owner) + ' · ' : ''}${esc(b.name || b.phone)}</b>${b.city ? ' · ' + esc(b.city) : ''}<br>
       <span class="note">${their(b)} their time · ${mine(b)} yours · ${esc(b.phone)}</span>${b.note ? `<br><span class="note">“${esc(b.note)}”</span>` : ''}</div>
-      <span class="pill ${b.status === 'done' ? 'won' : b.status === 'booked' ? 'preview_requested' : 'lost'}">${esc(b.status.replace('_', '-'))}</span></div>
+      <span class="pill st ${b.status === 'done' ? 'won' : b.status === 'booked' ? 'preview_requested' : 'lost'}">${esc(b.status.replace('_', '-'))}</span></div>
       ${b.status === 'booked' ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <button class="btn btn-gold btn-sm" data-bk="${esc(b.id)}" data-bs="done">Done</button>
         <button class="btn btn-line btn-sm" data-bk="${esc(b.id)}" data-bs="no_show">No-show</button>
@@ -1000,7 +1004,7 @@ function siteBookings(){
   const row = b => `<div class="card" style="padding:16px">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>${esc(b.name)}</b> → ${esc(b.biz || b.slug)}<br>
       <span class="note">${esc(b.phone)}${b.service ? ' · ' + esc(b.service) : ''}${(b.date || b.time) ? ' · wants ' + esc([b.date, b.time].filter(Boolean).join(', ')) : ''} · ${ago(b.at)} · ${esc(b.site)}</span>${b.note ? `<br><span class="note">“${esc(b.note)}”</span>` : ''}</div>
-      <span class="pill ${b.st ? 'won' : 'preview_requested'}">${b.st ? esc(b.st) : 'new'}</span></div>
+      <span class="pill st ${b.st ? 'won' : 'preview_requested'}">${b.st ? esc(b.st) : 'new'}</span></div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${b.st ? '' : `<button class="btn btn-gold btn-sm" data-sb="${esc(b.slug)}" data-sat="${b.at}" data-ss="handled">Handled</button>`}
         <button class="btn btn-line btn-sm" data-sb="${esc(b.slug)}" data-sat="${b.at}" data-ss="delete">Delete</button></div></div>`;
   return `<h2 style="margin:26px 0 6px">Client website bookings (${open} new)</h2><p class="sub">Requests customers sent through your clients' live sites. The owner already got a text for each one.</p>
