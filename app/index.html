@@ -32,7 +32,7 @@ h2{font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 14px}
 .frow .soon{color:var(--mut);font-size:12px}
 .frow.dim{opacity:.45}
 label{display:block;font-size:12px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px}
-input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input[type=text],input[type=number],input[type=password],input[type=tel],input[type=email],input:not([type]),select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
 textarea{min-height:90px;resize:vertical}
 .field{margin-bottom:16px}
@@ -53,6 +53,12 @@ textarea{min-height:90px;resize:vertical}
 .tot{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}.tot div,.totc{background:var(--bg3);border-radius:10px;padding:10px 12px;border:0;text-align:left;color:var(--txt);cursor:pointer;font:inherit}.totc:hover{outline:1px solid var(--line)}.totc.on{outline:1px solid var(--gold)}.totc b{display:block;font-size:22px;font-family:var(--serif);font-weight:400}.totc span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}.drill{margin-top:16px;border:1px solid;border-radius:14px;padding:16px;background:var(--bg2)}input[type=date]{background:var(--bg3);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;margin-left:6px;color-scheme:dark}.tot b{display:block;font-size:22px;font-family:var(--serif);font-weight:400}.tot span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;background:var(--bg3);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .pill.preview_requested{color:var(--gold2)}.pill.ready_to_pay,.pill.won{color:var(--ok)}.pill.needs_human{color:var(--warn)}.pill.lost,.pill.opted_out{color:var(--bad)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:6px 0 18px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mut);padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button:hover{color:var(--txt)}.tabs button.on{color:var(--txt);border-bottom-color:var(--gold2);font-weight:600}
+.pane{display:none}.pane.on{display:block}
+button.toggle.needs{width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;padding:12px 0}
+button.toggle.needs:first-of-type{border-top:0}button.toggle.needs:hover b{color:var(--gold2)}
 .pill.st{align-self:flex-start;flex:none;white-space:nowrap;line-height:1.5;font-weight:600}
 .pill.st.preview_requested{background:rgba(212,175,55,.14)}
 .pill.st.won{background:rgba(52,211,153,.14)}
@@ -565,6 +571,27 @@ function bindExpenses() {
     const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); el.download = `business-expenses-${a}-to-${b}.csv`; el.click(); };
 }
 
+/* sub-tabs inside a page: panes stay in the page (unsaved inputs keep their values), switching just shows/hides */
+const SUBTAB = {};
+function tabs(page, list, def){
+  const keys = list.map(x => x[0]); let cur = SUBTAB[page] || store.get('tab_' + page) || def; if (!keys.includes(cur)) cur = def; SUBTAB[page] = cur;
+  return { cur, bar: `<div class="tabs">${list.map(([k, l]) => `<button type="button" data-sub="${page}:${k}" class="${k === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`,
+    pane: (k, html) => `<div class="pane ${k === cur ? 'on' : ''}" data-pane="${page}:${k}">${html}</div>` };
+}
+/* everything that needs you, from every page, in one list */
+function needsYou(){
+  if (!TX) { TX = { reqs: [], on: [], loading: 1 }; call(EDIT, { op: 'sms_list' }).then(r => { TX = r; if (TAB === 'overview') render(); }).catch(() => { TX = { reqs: [], on: [] }; }); }
+  const soon = Date.now() + 24 * 36e5;
+  const items = [
+    [(STATE.convos || []).filter(c => !c.test && c.status === 'needs_human').length, 'conversation(s) need a human reply', 'convos'],
+    [(STATE.bookings || []).filter(b => b.status === 'booked' && b.at <= soon).length, 'sales call(s) in the next 24 hours', 'bookings'],
+    [(SITEBK || []).filter(b => !b.st).length, 'new booking request(s) from client websites', 'bookings'],
+    [(CX.rxReqs || []).length, 'receptionist number(s) to buy', 'clients'],
+    [(CX.saveOffers || []).length, 'discount(s) to apply in Stripe', 'clients'],
+    [((TX && TX.reqs) || []).length, 'texting setup(s) waiting for approval', 'texting'],
+  ].filter(x => x[0] > 0);
+  return `<div class="card"><h2>Needs you</h2>${items.length ? items.map(([n, l, t]) => `<button type="button" class="toggle needs" data-go="${t}"><span><b>${n}</b> ${l}</span><span class="note">Open →</span></button>`).join('') : '<p class="note" style="margin:0">Nothing waiting on you right now.</p>'}</div>`;
+}
 function overview(){
   const p = STATE.pipeline, s = STATE.settings;
   const rows = [
@@ -580,6 +607,7 @@ function overview(){
     <div class="card kpi"><span>Reviews</span><b>${(STATE.reviews||[]).length}</b></div>
     <div class="card kpi hide"><span>Daily goal</span><b>${(s.dialer||{}).dailyTarget ?? 500}</b></div>
   </div>
+  ${needsYou()}
   ${activity()}
   <div class="card"><h2>Pipeline</h2><div class="funnel">
     ${rows.map(([l,v]) => v === null
@@ -716,6 +744,7 @@ function voice(){
   const t = dialToday(), [stTxt, stCls] = dialStatus();
   const ready = d.connectionId && (s.ourNumbers||[]).length;
   const hr = h => ((h % 12) || 12) + (h < 12 ? 'am' : 'pm');
+  const VT = tabs('voice', [['dialer', 'Dialer'], ['voicemail', 'Voicemail'], ['emma', 'Emma'], ['test', 'Test call'], ['setup', 'Setup']], 'dialer');
   return `<h1>AI caller & dialer</h1><p class="sub">Voicemail drops to callable leads. When they text back, the AI closer takes over.</p>
   <div class="grid g4 kpis">
     <div class="card kpi"><span>Calls today</span><b>${t.dialed}</b></div>
@@ -723,30 +752,27 @@ function voice(){
     <div class="card kpi"><span>Live pickups</span><b>${t.human + t.unsure}</b></div>
     <div class="card kpi"><span>Leads waiting</span><b>${DSTATS ? DSTATS.queued : '—'}</b></div>
   </div>
-  <div class="card" id="testcall"><h2>Test call</h2>
-    <p class="note">Rings a phone so you can hear Emma. It goes through the locked Test Dialer using your saved login, so no password is needed. It only calls the number you type here, never your leads.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
-      <input id="tc-phone" type="tel" inputmode="tel" placeholder="Your phone, e.g. 929 555 1234" value="${esc(store.get('tcPhone') || '')}" style="flex:1;min-width:180px">
-      <button class="btn btn-gold" data-tc="normal">Normal call</button>
-      <button class="btn btn-line" data-tc="reminder">Reminder call</button>
-    </div>
-    <p class="note" id="tc-msg"></p>
-  </div>
-  <div class="grid g2">
-    <div class="card"><h2>Dialer</h2>
+  ${VT.bar}
+  ${VT.pane('dialer', `<div class="card"><h2>Dialer</h2>
       <div class="toggle" style="border:0"><span>Status</span><span class="pill ${stCls}">${stTxt}</span></div>
       <div class="toggle"><span>Dialer enabled</span><input type="checkbox" data-d="enabled" ${d.enabled?'checked':''} ${ready?'':'disabled'}></div>
       <div class="grid g2"><div class="field"><label>Start calling at (their local time)</label><select data-d="startHour" data-num>${[8,9,10,11,12].map(h => `<option value="${h}" ${d.startHour===h?'selected':''}>${h > 12 ? h-12 : h}${h < 12 ? ' AM' : ' PM'}</option>`).join('')}</select></div>
       <div class="field"><label>Stop calling at</label><select data-d="endHour" data-num>${[16,17,18,19,20].map(h => `<option value="${h}" ${d.endHour===h?'selected':''}>${h-12} PM</option>`).join('')}</select><p class="note">Never later than 8 PM (some states, like Florida, require it).</p></div></div>
-      <div class="toggle"><span>Leave voicemails<br><span class="note">Turn off until texting is approved (the voicemail asks people to text back)</span></span><input type="checkbox" data-dvm ${d.voicemailOff?'':'checked'}></div>
-      <div class="field"><label>Who leaves the voicemail</label><select data-d="voicemailMode"><option value="emma" ${d.voicemailMode==='emma'?'selected':''}>Emma, personal (business name, already built, 3-minute call; worded differently each time)</option><option value="split" ${d.voicemailMode==='split'?'selected':''}>Split test: half Emma, half recorded file</option><option value="file" ${!['emma','split'].includes(d.voicemailMode)?'selected':''}>Recorded file</option></select><p class="note">Second calls get a follow-up version ("it's Emma again"). Have your lawyer OK AI voicemails before turning them on.</p>${vmSplitBox(d)}</div>
       ${ready ? '' : '<p class="note">Add your Telnyx numbers and the Call Control App ID, save, then switch it on.</p>'}
       <div class="field"><label>Calls per day</label><input type="number" min="0" max="5000" data-d="dailyTarget" data-num value="${d.dailyTarget}"><p class="note">Start at 50, then ramp up.</p></div>
       <div class="field"><label>Max calls per number per day</label><input type="number" min="10" max="300" data-d="perNumberCap" data-num value="${d.perNumberCap}"></div>
       <div class="field"><label>Calling windows (their time)</label><div class="note" style="margin:4px 0 0">8:00–9:30 AM · 12:00–1:30 PM · 5:30–8:00 PM — when businesses rarely answer, so most calls reach voicemail. Best leads (no website, real reviews, high-ticket trades) are called first.</div></div>
       <p class="note">Weekdays only, in each business's own time zone. Each business is called once. Google Voice numbers are skipped.</p>
       <div class="field"><label>If a person picks up</label><select data-d="liveAction"><option value="hangup" ${d.liveAction!=='play'&&d.liveAction!=='ai'?'selected':''}>Hang up (cheapest)</option><option value="play" ${d.liveAction==='play'?'selected':''}>Play the message anyway</option><option value="ai" ${d.liveAction==='ai'?'selected':''}>AI agent talks to them, about 90s max</option></select></div>
-      <h2 style="margin-top:18px">AI agent</h2>
+  </div>
+  ${DSTATS && DSTATS.today && Object.keys(DSTATS.today.perNumber||{}).length ? `<div class="card"><h2>Calls per number today</h2><div class="funnel">${Object.entries(DSTATS.today.perNumber).map(([n,c]) => `<div class="frow"><span>${esc(n)}</span><div class="bar"><div style="width:${Math.min(100, Math.round(c / (d.perNumberCap||100) * 100))}%"></div></div><b>${c}</b></div>`).join('')}</div></div>` : ''}
+  `)}
+  ${VT.pane('voicemail', `<div class="card"><h2>Voicemail</h2>
+      <div class="toggle"><span>Leave voicemails<br><span class="note">Turn off until texting is approved (the voicemail asks people to text back)</span></span><input type="checkbox" data-dvm ${d.voicemailOff?'':'checked'}></div>
+      <div class="field"><label>Who leaves the voicemail</label><select data-d="voicemailMode"><option value="emma" ${d.voicemailMode==='emma'?'selected':''}>Emma, personal (business name, already built, 3-minute call; worded differently each time)</option><option value="split" ${d.voicemailMode==='split'?'selected':''}>Split test: half Emma, half recorded file</option><option value="file" ${!['emma','split'].includes(d.voicemailMode)?'selected':''}>Recorded file</option></select><p class="note">Second calls get a follow-up version ("it's Emma again"). Have your lawyer OK AI voicemails before turning them on.</p>${vmSplitBox(d)}</div>
+      <div class="field"><label>Recording link (MP3 or WAV, under 25 seconds)</label><input type="text" data-d="voicemailUrl" value="${esc(d.voicemailUrl)}" placeholder="https://onewebonline.com/assets/voicemail.mp3"><p class="note">Leave empty to use the built-in robot voice until your recording is ready.</p></div>
+  </div>`)}
+  ${VT.pane('emma', `<div class="card"><h2>Emma (AI agent)</h2>
       <div class="grid g2"><div class="field"><label>Agent name</label><input data-d="agentName" maxlength="30" value="${esc(d.agentName||'')}" placeholder="Emma"></div>
       <div class="field"><label>Voice engine</label><select data-d="agentEngine">${[['rime','Rime'],['cartesia','Cartesia'],...['marin','cedar','coral','sage','shimmer','ash'].map(v => ['openai-'+v,'OpenAI Realtime: '+v[0].toUpperCase()+v.slice(1)+' (test)'])].map(([v,l]) => `<option value="${v}" ${(d.agentEngine||'rime')===v?'selected':''}>${l}</option>`).join('')}</select><p class="note">OpenAI Realtime hears, thinks and talks in one model (no Rime or Deepgram). Sales calls only; the receptionist keeps its own voice. Roughly 2–4× the cost per minute.</p></div></div>
       <div class="grid g2"><div class="field"><label>Rime model</label><select data-d="agentRimeModel"><option value="coda" ${d.agentRimeModel!=='mistv3'?'selected':''}>Coda ($0.05/min, e.g. Ana)</option><option value="mistv3" ${d.agentRimeModel==='mistv3'?'selected':''}>Mist v3 ($0.03/min, e.g. Vespera, Wildflower)</option></select></div>
@@ -771,16 +797,21 @@ function voice(){
       <div class="field"><label>Pronunciations (one per line: Word = how to say it)</label><textarea data-d="agentPronounce" rows="3" maxlength="2000" placeholder="Yonkers = YON-kers&#10;KPost = K Post">${esc(d.agentPronounce||'')}</textarea><p class="note">For business names or towns she says wrong. Applies to the next call.</p></div>
       <div class="field"><label>How Emma sends the site link</label><select data-d="linkBy"><option value="email" ${d.linkBy!=='text'?'selected':''}>Email (until texting is approved)</option><option value="text" ${d.linkBy==='text'?'selected':''}>Text from our toll-free number</option></select><p class="note">Text only works once the toll-free number below is verified. Emma always asks first, and nothing is sent without a yes.</p></div>
       <div class="field"><label>Toll-free number for links</label><input data-d="linkFrom" placeholder="(888) 555-0123" value="${esc(d.linkFrom||'')}"></div>
+  </div>`)}
+  ${VT.pane('test', `<div class="card" id="testcall"><h2>Test call</h2>
+    <p class="note">Rings a phone so you can hear Emma. It goes through the locked Test Dialer using your saved login, so no password is needed. It only calls the number you type here, never your leads.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <input id="tc-phone" type="tel" inputmode="tel" placeholder="Your phone, e.g. 929 555 1234" value="${esc(store.get('tcPhone') || '')}" style="flex:1;min-width:180px">
+      <button class="btn btn-gold" data-tc="normal">Normal call</button>
+      <button class="btn btn-line" data-tc="reminder">Reminder call</button>
     </div>
-    <div class="card"><h2>Voicemail message</h2>
-      <div class="field"><label>Recording link (MP3 or WAV, under 25 seconds)</label><input type="text" data-d="voicemailUrl" value="${esc(d.voicemailUrl)}" placeholder="https://onewebonline.com/assets/voicemail.mp3"><p class="note">Leave empty to use the built-in robot voice until your recording is ready.</p></div>
-      <h2 style="margin-top:18px">Telnyx setup</h2>
+    <p class="note" id="tc-msg"></p>
+  </div>`)}
+  ${VT.pane('setup', `<div class="card"><h2>Telnyx setup</h2>
       <div class="field"><label>Your Telnyx numbers (one per line)</label><textarea data-k="ourNumbers" data-lines placeholder="+12145550123">${esc((s.ourNumbers||[]).join('\n'))}</textarea>
       <p class="note">Calls and texts go out from these. The closer only replies on these numbers.</p></div>
       <div class="field"><label>Call Control App ID</label><input type="text" data-d="connectionId" value="${esc(d.connectionId)}" placeholder="From Telnyx: Voice, Programmable Voice"></div>
-    </div>
-  </div>
-  ${DSTATS && DSTATS.today && Object.keys(DSTATS.today.perNumber||{}).length ? `<div class="card"><h2>Calls per number today</h2><div class="funnel">${Object.entries(DSTATS.today.perNumber).map(([n,c]) => `<div class="frow"><span>${esc(n)}</span><div class="bar"><div style="width:${Math.min(100, Math.round(c / (d.perNumberCap||100) * 100))}%"></div></div><b>${c}</b></div>`).join('')}</div></div>` : ''}
+  </div>`)}
   ${savebar()}`;
 }
 
@@ -1023,17 +1054,20 @@ function results(){
     ${keys.map(k => { const d = dials[k] || 0, r = rep[k] || {}; const rate = d ? (100 * (r.replied || 0) / d).toFixed(1) + '%' : '—';
       return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${esc(k)}</td><td>${d}</td><td>${r.replied || 0}</td><td><b>${rate}</b></td><td>${r.preview || 0}</td><td>${r.won || 0}</td>${extra ? `<td>${ramp[k] ?? '—'}</td>` : ''}</tr>`; }).join('')}</table>`; };
   const w = C.week || {};
+  const RT = tabs('results', [['results', 'Results'], ['calls', 'Recent calls'], ['grades', 'Grades & voices'], ['costs', 'Costs']], 'results');
   return `<h1>Call results</h1><p class="sub">Check once a week. Keep what works, change one thing that doesn't. Reply rate is the number that matters most.</p>
   <div class="grid g4 kpis">
     <div class="card kpi"><span>Emma calls (7d)</span><b>${C.total || 0}</b></div>
     <div class="card kpi"><span>Wanted to see site</span><b>${w.wants_to_see_site || 0}</b></div>
     <div class="card kpi"><span>Busy, call back</span><b>${w.busy_call_back || 0}</b></div>
     <div class="card kpi"><span>Not interested</span><b>${w.not_interested || 0}</b></div></div>
-  ${voiceTest()}
-  ${costs()}
-  <div class="card"><h2>By trade</h2>${table(dialsT, R.byTrade || {}, 'Trade')}</div>
+  ${RT.bar}
+  ${RT.pane('calls', callsList())}
+  ${RT.pane('grades', voiceTest())}
+  ${RT.pane('costs', costs())}
+  ${RT.pane('results', `<div class="card"><h2>By trade</h2>${table(dialsT, R.byTrade || {}, 'Trade')}</div>
   <div class="card"><h2>By phone number</h2><p class="note">Cap today = warm-up limit (starts at 20/day, +10 each week). A number with a much lower reply rate than the rest may be getting flagged as spam: rest it.</p>${table(dialsN, R.byNumber || {}, 'Number', true)}</div>
-  ${callsList()}`;
+  `)}`;
 }
 
 /* voice A/B test: which voice gets the most "wants to see the site" */
@@ -1132,6 +1166,10 @@ function markDirty(){ DIRTY = true; const m = $('#savemsg'); if (m) m.textConten
 function ladderPreview(){ const el = $('#ladder'); if (!el) return; const s = DRAFT; const steps = [s.listPrice, s.commitPrice].concat(s.discountSteps||[]).filter(n => n >= s.floorPrice); el.textContent = steps.map(n => '$'+n).join(' → ') + `  (floor $${s.floorPrice})`; }
 
 function bind(){
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { const pg = b.dataset.sub.split(':')[0]; SUBTAB[pg] = b.dataset.sub.split(':')[1]; store.set('tab_' + pg, SUBTAB[pg], true);
+    document.querySelectorAll(`[data-sub^="${pg}:"]`).forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll(`[data-pane^="${pg}:"]`).forEach(x => x.classList.toggle('on', x.dataset.pane === b.dataset.sub)); });
+  document.querySelectorAll('#main [data-go]').forEach(b => b.onclick = () => { TAB = b.dataset.go; render(); window.scrollTo(0, 0); });
   bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'texting') bindTexting();
   document.querySelectorAll('[data-tc]').forEach(b => b.onclick = async () => {   // Test call button (AI caller & dialer page)
     const ph = ($('#tc-phone') || {}).value || '', msg = $('#tc-msg');
