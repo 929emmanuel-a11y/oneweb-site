@@ -1078,7 +1078,7 @@ function results(){
     ${keys.map(k => { const d = dials[k] || 0, r = rep[k] || {}; const rate = d ? (100 * (r.replied || 0) / d).toFixed(1) + '%' : '—';
       return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${esc(k)}</td><td>${d}</td><td>${r.replied || 0}</td><td><b>${rate}</b></td><td>${r.preview || 0}</td><td>${r.won || 0}</td>${extra ? `<td>${ramp[k] ?? '—'}</td>` : ''}</tr>`; }).join('')}</table>`; };
   const w = C.week || {};
-  const RT = tabs('results', [['results', 'Results'], ['calls', 'Recent calls'], ['grades', 'Grades & voices']], 'results');
+  const RT = tabs('results', [['results', 'Results'], ['calls', 'Calls'], ['grades', 'Grades & voices']], 'results');
   return `<h1>Calls</h1><p class="sub">Check once a week. Keep what works, change one thing that doesn't. Reply rate is the number that matters most.</p>
   <div class="grid g4 kpis">
     <div class="card kpi"><span>Emma calls (7d)</span><b>${C.total || 0}</b></div>
@@ -1165,23 +1165,82 @@ function clients(){
     <label class="toggle" style="margin:0;gap:10px"><span>AI chat${x.plan ? ' (' + esc(x.plan) + ' plan)' : ''}</span><input type="checkbox" data-cchat="${esc(x.slug)}" ${x.chat ? 'checked' : ''}></label></div></div>`).join('') : '<div class="card empty">No paying clients yet.</div>'}`;
 }
 
-/* Emma's calls: outcome + full transcript of what each side said */
+/* Emma's calls: outcome + full transcript of what each side said, with date range + tag filters */
 let OPEN_T = null, T_CACHE = {};
+let CR = { range: 'today', day: '', tags: [], show: 50, key: '', list: null, at: 0, loading: false, err: '', oldestAll: null };
+try { const sv = JSON.parse(localStorage.getItem('callsFilter') || '{}'); if (sv.range) CR.range = sv.range; if (sv.day) CR.day = sv.day; if (Array.isArray(sv.tags)) CR.tags = sv.tags; } catch (e) {}
+const CTAGS = [
+  ['link', 'Link sent', c => c.outcome === 'wants_to_see_site'],
+  ['meeting', 'Meeting booked', c => !!c.booked],
+  ['talked', 'Talked', c => !isVm(c) && !/ended before wrap-up/.test(c.note || '') && (c.secs || 0) >= 20],
+  ['callback', 'Call back', c => c.outcome === 'busy_call_back'],
+  ['pay', 'Ready to pay', c => c.stage === 'ready_to_pay'],
+  ['won', 'Won', c => c.stage === 'won'],
+  ['notint', 'Not interested', c => c.outcome === 'not_interested'],
+  ['vm', 'Voicemail', c => isVm(c)],
+];
+function isVm(c) { return /^voicemail left/i.test(c.note || ''); }
+function callTags(c) { return CTAGS.filter(t => t[2](c)).map(t => t[0]); }
+function dayStart(d) { const x = d ? new Date(d + 'T00:00:00') : new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); }
+function crRange() {
+  const t0 = dayStart();
+  if (CR.range === 'yesterday') return [t0 - 864e5, t0];
+  if (CR.range === '7') return [t0 - 6 * 864e5, Date.now() + 864e5];
+  if (CR.range === '30') return [t0 - 29 * 864e5, Date.now() + 864e5];
+  if (CR.range === 'day' && CR.day) { const a = dayStart(CR.day); return [a, a + 864e5]; }
+  return [t0, Date.now() + 864e5];
+}
+function crSave() { try { localStorage.setItem('callsFilter', JSON.stringify({ range: CR.range, day: CR.day, tags: CR.tags })); } catch (e) {} }
+async function crFetch(force) {
+  const [from, to] = crRange(); const key = CR.range + '|' + CR.day;
+  const live = CR.range !== 'yesterday' && CR.range !== 'day';
+  if (!force && CR.key === key && CR.list && (!live || Date.now() - CR.at < 60000)) return;
+  if (CR.loading) return;
+  CR.loading = true; CR.err = '';
+  try { const r = await call(API, { op: 'calls', from, to }); if (!r || r.ok === false || !Array.isArray(r.calls)) throw new Error('bad');
+    CR.list = r.calls; CR.oldestAll = r.oldestAll || null; CR.key = key; CR.at = Date.now(); }
+  catch (e) { CR.err = e.auth ? 'Your login expired. Sign in again.' : 'Could not load calls for this range. Showing the latest calls instead.'; CR.key = key; CR.at = Date.now(); CR.list = null; }
+  CR.loading = false;
+  if (TAB === 'results') render();
+}
+function fmtWhen(t) { const d = new Date(t); const today = dayStart(); return t >= today ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · ' + ago(t) : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
 function callsList(){
-  const calls = (STATE.calls || []).slice(0, 50);
+  const key = CR.range + '|' + CR.day;
+  if (CR.key !== key || !CR.list || (CR.range !== 'yesterday' && CR.range !== 'day' && Date.now() - CR.at > 60000)) setTimeout(() => crFetch(), 0);
+  const [from, to] = crRange();
+  const base = (CR.list && CR.key === key) ? CR.list : (STATE.calls || []).filter(c => c.at >= from && c.at < to);
+  const counts = {}; for (const c of base) for (const t of callTags(c)) counts[t] = (counts[t] || 0) + 1;
+  const calls = base.filter(c => { const tg = callTags(c); return CR.tags.every(t => tg.includes(t)); });
   const label = { wants_to_see_site: 'Wants to see site', busy_call_back: 'Busy, call back', not_interested: 'Not interested', other: 'Other' };
   const pill = { wants_to_see_site: 'won', busy_call_back: 'preview_requested', not_interested: 'lost', other: '' };
+  const tagName = Object.fromEntries(CTAGS.map(t => [t[0], t[1]]));
   const row = c => {
     const t = OPEN_T === c.call_id ? T_CACHE[c.call_id] : null;
+    const tg = callTags(c).filter(x => x !== 'vm' && x !== 'notint' && x !== 'callback');
     return `<div class="card" style="padding:14px 16px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
-        <div><b>${c.owner ? esc(c.owner) + ' · ' : ''}${esc(c.name || c.phone)}</b>${c.city ? ' · ' + esc(c.city) : ''}<br><span class="note">${ago(c.at)} · ${esc(c.phone)}${c.secs ? ' · ' + c.secs + 's' : ''}${c.email ? ' · link emailed' : c.ok_to_text ? ' · ok to text' : ''}</span>${c.note ? `<br><span class="note">${esc(c.note)}</span>` : ''}</div>
-        <div style="display:flex;gap:8px;align-items:center"><span class="pill ${pill[c.outcome] || ''}">${esc(label[c.outcome] || c.outcome || '')}</span>
+        <div style="min-width:0;flex:1 1 260px"><b>${c.owner ? esc(c.owner) + ' · ' : ''}${esc(c.name || c.phone)}</b>${c.city ? ' · ' + esc(c.city) : ''}${tg.length ? ' ' + tg.map(x => `<span class="pill" style="margin-left:4px;color:var(--gold2);background:rgba(212,175,55,.14)">${esc(tagName[x])}</span>`).join('') : ''}<br><span class="note">${fmtWhen(c.at)} · ${esc(c.phone)}${c.secs ? ' · ' + c.secs + 's' : ''}${c.email ? ' · link emailed' : c.ok_to_text ? ' · ok to text' : ''}</span>${c.note ? `<br><span class="note">${esc(c.note)}</span>` : ''}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill st ${pill[c.outcome] || ''}">${esc(isVm(c) ? 'Voicemail' : (label[c.outcome] || c.outcome || ''))}</span>
         ${c.hasT ? `<button class="btn btn-line btn-sm" data-tr="${esc(c.call_id)}">${OPEN_T === c.call_id ? 'Hide' : 'Transcript'}</button>` : ''}${c.hasT ? `<button class="btn btn-line btn-sm" data-replay="${esc(c.call_id)}">▶ Replay</button>` : ''}</div></div>
       ${t ? `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">${(t.tr || []).map(m => `<div style="max-width:85%;${m.r === 'emma' ? '' : 'margin-left:auto;text-align:right'}"><span class="note">${m.r === 'emma' ? 'Emma' : 'Lead'}</span><div style="background:${m.r === 'emma' ? 'rgba(201,168,106,.12)' : 'rgba(255,255,255,.05)'};padding:8px 12px;border-radius:12px">${esc(m.t)}</div></div>`).join('') || '<span class="note">Empty transcript.</span>'}</div>` : ''}
     </div>`;
   };
-  return `<h2 style="margin:22px 0 10px">Recent calls with Emma</h2>${calls.length ? calls.map(row).join('') : '<div class="card empty">No calls yet.</div>'}`;
+  const rng = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', 'Last 7 days'], ['30', 'Last 30 days']];
+  const older = CR.oldestAll && from < CR.oldestAll;
+  return `<h2 style="margin:22px 0 10px">Calls with Emma</h2>
+  <div class="card" style="padding:14px 16px;display:grid;gap:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${rng.map(([k, l]) => `<button class="chip ${CR.range === k ? 'on' : ''}" data-crr="${k}">${l}</button>`).join('')}
+      <label class="chip ${CR.range === 'day' ? 'on' : ''}" style="display:inline-flex;gap:6px;align-items:center">Pick a day <input type="date" id="crDay" value="${esc(CR.day)}" max="${new Date().toLocaleDateString('en-CA')}" style="background:none;border:0;color:inherit;font:inherit;padding:0;width:auto"></label></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${CTAGS.map(([k, l]) => `<button class="chip ${CR.tags.includes(k) ? 'on' : ''}" data-crt="${k}">${l} <b style="opacity:.75">${counts[k] || 0}</b></button>`).join('')}${CR.tags.length ? '<button class="chip" data-crt="__clear">Clear filters</button>' : ''}</div>
+    <span class="note">${CR.loading && !CR.list ? 'Loading…' : `${calls.length} call${calls.length === 1 ? '' : 's'}${CR.tags.length ? ' matching ' + CR.tags.map(t => tagName[t]).join(' + ') : ''}`}${CR.err ? ' · ' + esc(CR.err) : ''}${older ? ' · Every call is kept for the last few days; before that, only calls with a result (link sent, booked, call back, not interested) are kept.' : ''}</span>
+  </div>
+  ${calls.length ? calls.slice(0, CR.show).map(row).join('') + (calls.length > CR.show ? `<div style="text-align:center;margin:12px 0"><button class="btn btn-line" data-crmore>Show ${Math.min(50, calls.length - CR.show)} more</button></div>` : '') : `<div class="card empty">${CR.loading ? 'Loading…' : 'No calls match.'}</div>`}`;
+}
+function bindCalls(){
+  document.querySelectorAll('[data-crr]').forEach(b => b.onclick = () => { CR.range = b.dataset.crr; CR.show = 50; crSave(); render(); crFetch(true); });
+  const d = $('#crDay'); if (d) { d.onclick = e => e.stopPropagation(); d.onchange = () => { if (!d.value) return; CR.day = d.value; CR.range = 'day'; CR.show = 50; crSave(); render(); crFetch(true); }; }
+  document.querySelectorAll('[data-crt]').forEach(b => b.onclick = () => { const k = b.dataset.crt; if (k === '__clear') CR.tags = []; else CR.tags = CR.tags.includes(k) ? CR.tags.filter(x => x !== k) : CR.tags.concat(k); CR.show = 50; crSave(); render(); });
+  const m = document.querySelector('[data-crmore]'); if (m) m.onclick = () => { CR.show += 50; render(); };
 }
 
 const savebar = () => `<div class="savebar"><span id="savemsg">${DIRTY ? 'Unsaved changes' : ''}</span><button class="btn btn-line" id="discard" ${DIRTY?'':'disabled'}>Discard</button><button class="btn btn-gold" id="save">Save settings</button></div>`;
@@ -1193,7 +1252,7 @@ function bind(){
     document.querySelectorAll(`[data-sub^="${pg}:"]`).forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll(`[data-pane^="${pg}:"]`).forEach(x => x.classList.toggle('on', x.dataset.pane === b.dataset.sub)); });
   document.querySelectorAll('#main [data-go]').forEach(b => b.onclick = () => { TAB = b.dataset.go; render(); window.scrollTo(0, 0); });
-  bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'clients') bindTexting();
+  bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'clients') bindTexting(); if (TAB === 'results') bindCalls();
   document.querySelectorAll('[data-tc]').forEach(b => b.onclick = async () => {   // Test call button (AI caller & dialer page)
     const ph = ($('#tc-phone') || {}).value || '', msg = $('#tc-msg');
     store.set('tcPhone', ph, true);
