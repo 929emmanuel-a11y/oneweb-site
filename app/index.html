@@ -1195,18 +1195,23 @@ try { const sv = JSON.parse(localStorage.getItem('callsFilter') || '{}'); if (sv
 const CTAGS = [
   ['link', 'Link sent', c => c.outcome === 'wants_to_see_site'],
   ['meeting', 'Meeting booked', c => !!c.booked],
-  ['talked', 'Talked', c => !isVm(c) && !/ended before wrap-up/.test(c.note || '') && (c.secs || 0) >= 20],
+  ['talked', 'Talked', c => !isVm(c) && !/ended before wrap-up/.test(c.note || '') && (c.secs || 0) >= 20 && !['voicemail', 'phone_menu'].includes(c.who)],
   ['callback', 'Call back', c => c.outcome === 'busy_call_back'],
   ['pay', 'Ready to pay', c => c.stage === 'ready_to_pay'],
   ['won', 'Won', c => c.stage === 'won'],
   ['notint', 'Not interested', c => c.outcome === 'not_interested'],
-  ['vm', 'Voicemail', c => isVm(c)],
+  ['vm', 'Voicemail', c => isVm(c) || c.who === 'voicemail'],
+  ['owner', 'Owner', c => c.who === 'owner'],
+  ['desk', 'Front desk', c => c.who === 'front_desk'],
+  ['airec', 'AI receptionist', c => c.who === 'ai_receptionist'],
+  ['menu', 'Phone menu', c => c.who === 'phone_menu'],
 ];
+const WHO_KEYS = ['owner', 'desk', 'airec', 'menu', 'vm'];
 function trHTML(t) { return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px;text-align:left">${(t.tr || []).map(m => `<div style="max-width:85%;${m.r === 'emma' ? '' : 'margin-left:auto;text-align:right'}"><span class="note">${m.r === 'emma' ? 'Emma' : 'Lead'}</span><div style="background:${m.r === 'emma' ? 'rgba(201,168,106,.12)' : 'rgba(255,255,255,.05)'};padding:8px 12px;border-radius:12px">${esc(m.t)}</div></div>`).join('') || '<span class="note">Empty transcript.</span>'}</div>`; }
 function trBtns(c) { return c && c.hasT ? `<button class="btn btn-line btn-sm" data-tr="${esc(c.call_id)}" data-at="${Number(c.at) || 0}">${OPEN_T === c.call_id ? 'Hide' : 'Transcript'}</button><button class="btn btn-line btn-sm" data-replay="${esc(c.call_id)}" data-at="${Number(c.at) || 0}">▶ Replay</button>` : '<span class="note">No transcript</span>'; }
 function isVm(c) { return /^voicemail left/i.test(c.note || ''); }
-const TAGC = { link: '#f472b6', meeting: '#e879f9', talked: '#22d3ee', callback: '#fbbf24', pay: '#fb923c', won: '#c9a86a', notint: '#f87171', vm: '#a78bfa' };
-function tagPills(c) { return callTags(c).map(k => `<span class="pill" style="margin:2px 4px 2px 0;color:${TAGC[k]};background:${TAGC[k]}22;border:1px solid ${TAGC[k]}55">${esc((CTAGS.find(t => t[0] === k) || [0, k])[1])}</span>`).join(''); }
+const TAGC = { link: '#f472b6', meeting: '#e879f9', talked: '#22d3ee', callback: '#fbbf24', pay: '#fb923c', won: '#c9a86a', notint: '#f87171', vm: '#a78bfa', owner: '#34d399', desk: '#60a5fa', airec: '#818cf8', menu: '#94a3b8' };
+function tagPills(c) { return callTags(c).map(k => `<span class="pill" ${WHO_KEYS.includes(k) && c.whoWhy ? `title="${esc(c.whoWhy)}"` : ''} style="margin:2px 4px 2px 0;color:${TAGC[k]};background:${TAGC[k]}22;border:1px solid ${TAGC[k]}55">${esc((CTAGS.find(t => t[0] === k) || [0, k])[1])}</span>`).join(''); }
 function callTags(c) { return CTAGS.filter(t => t[2](c)).map(t => t[0]); }
 function dayStart(d) { const x = d ? new Date(d + 'T00:00:00') : new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); }
 function crRange() {
@@ -1258,7 +1263,9 @@ function callsList(){
   <div class="card" style="padding:14px 16px;display:grid;gap:12px">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${rng.map(([k, l]) => `<button class="chip ${CR.range === k ? 'on' : ''}" data-crr="${k}">${l}</button>`).join('')}
       <label class="chip ${CR.range === 'day' ? 'on' : ''}" style="display:inline-flex;gap:6px;align-items:center">Pick a day <input type="date" id="crDay" value="${esc(CR.day)}" max="${new Date().toLocaleDateString('en-CA')}" style="background:none;border:0;color:inherit;font:inherit;padding:0;width:auto"></label></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${CTAGS.map(([k, l]) => `<button class="chip ${CR.tags.includes(k) ? 'on' : ''}" data-crt="${k}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TAGC[k]};margin-right:6px"></i>${l} <b style="opacity:.75">${counts[k] || 0}</b></button>`).join('')}${CR.tags.length ? '<button class="chip" data-crt="__clear">Clear filters</button>' : ''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="note" style="min-width:92px">Result</span>${CTAGS.filter(t => !WHO_KEYS.includes(t[0])).map(([k, l]) => `<button class="chip ${CR.tags.includes(k) ? 'on' : ''}" data-crt="${k}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TAGC[k]};margin-right:6px"></i>${l} <b style="opacity:.75">${counts[k] || 0}</b></button>`).join('')}${CR.tags.length ? '<button class="chip" data-crt="__clear">Clear filters</button>' : ''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="note" style="min-width:92px">Who answered</span>${CTAGS.filter(t => WHO_KEYS.includes(t[0])).map(([k, l]) => `<button class="chip ${CR.tags.includes(k) ? 'on' : ''}" data-crt="${k}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TAGC[k]};margin-right:6px"></i>${l} <b style="opacity:.75">${counts[k] || 0}</b></button>`).join('')}</div>
+    ${(() => { const pk = ['owner', 'desk', 'airec', 'menu'].reduce((a, k) => a + (counts[k] || 0), 0); return pk ? `<span class="note">Of ${pk} pickups the AI could label: ${['owner', 'desk', 'airec', 'menu'].filter(k => counts[k]).map(k => `${CTAGS.find(t => t[0] === k)[1].toLowerCase()} ${Math.round(100 * counts[k] / pk)}%`).join(' · ')}. Labels show up about 5 minutes after a call.</span>` : ''; })()}
     <span class="note">${CR.loading && !CR.list ? 'Loading…' : `${calls.length} call${calls.length === 1 ? '' : 's'}${CR.tags.length ? ' matching ' + CR.tags.map(t => tagName[t]).join(' + ') : ''}`}${CR.err ? ' · ' + esc(CR.err) : ''}${older ? ' · Every call is kept for the last few days; before that, only calls with a result (link sent, booked, call back, not interested) are kept.' : ''}</span>
   </div>
   ${calls.length ? calls.slice(0, CR.show).map(row).join('') + (calls.length > CR.show ? `<div style="text-align:center;margin:12px 0"><button class="btn btn-line" data-crmore>Show ${Math.min(50, calls.length - CR.show)} more</button></div>` : '') : `<div class="card empty">${CR.loading ? 'Loading…' : 'No calls match.'}</div>`}`;
