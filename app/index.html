@@ -589,6 +589,7 @@ function needsYou(){
     [(CX.rxReqs || []).length, 'receptionist number(s) to buy', 'clients'],
     [(CX.saveOffers || []).length, 'discount(s) to apply in Stripe', 'clients'],
     [((TX && TX.reqs) || []).length, 'texting setup(s) waiting for approval', 'texting'],
+    [Object.keys((DSTATS && DSTATS.rested) || {}).length, 'phone number(s) resting (likely spam-tagged): swap in a spare', 'voice'],
   ].filter(x => x[0] > 0);
   return `<div class="card"><h2>Needs you</h2>${items.length ? items.map(([n, l, t]) => `<button type="button" class="toggle needs" data-go="${t}"><span><b>${n}</b> ${l}</span><span class="note">Open →</span></button>`).join('') : '<p class="note" style="margin:0">Nothing waiting on you right now.</p>'}</div>`;
 }
@@ -738,6 +739,14 @@ function vmSplitBox(d){
     <table style="width:100%"><tr><th align="left">Version</th><th align="left">Voicemails</th><th align="left">Texted back</th><th align="left">Rate</th></tr>${row('emma', 'Emma, personal')}${row('file', 'Recorded file')}</table>
     <p class="note" style="margin-top:6px">${verdict}</p></div>`;
 }
+/* number health: numbers resting because their pickups dropped (likely tagged Spam Likely) */
+function numHealth(){
+  const R = (DSTATS && DSTATS.rested) || {}, Hh = (DSTATS && DSTATS.health) || null, ks = Object.keys(R);
+  const pp = n => { const d = String(n).replace(/\D/g, '').slice(-10); return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : esc(n); };
+  if (!ks.length) return `<div class="card"><h2>Number health</h2><p class="note" style="margin:0">${Hh && Hh.judged ? `All ${Hh.judged} numbers with enough calls look healthy (typical live pickup ${(100 * (Hh.median || 0)).toFixed(1)}%).` : 'Checked every morning. A number needs about 25 calls in a week before it can be judged.'} If one's pickups drop far below the rest (the usual sign of a "Spam Likely" tag), it's rested for 7 days automatically and shows up here.</p></div>`;
+  return `<div class="card" style="border-color:var(--warn)"><h2>Number health: ${ks.length} resting</h2>${ks.map(n => `<div class="toggle"><span><b>${pp(n)}</b><br><span class="note">${esc(R[n].why || '')} · back ${new Date(R[n].until).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span><span class="pill warn">Resting</span></div>`).join('')}
+    <p class="note">The dialer skips these. To replace one for good: release it in Telnyx, swap in one of your spare numbers under Setup, and save.</p></div>`;
+}
 function voice(){
   const s = DRAFT;
   const d = Object.assign({ dailyTarget:50, enabled:false, startHour:9, endHour:20, liveAction:'hangup', voicemailUrl:'', perNumberCap:100, connectionId:'' }, s.dialer || {});
@@ -753,7 +762,7 @@ function voice(){
     <div class="card kpi"><span>Leads waiting</span><b>${DSTATS ? DSTATS.queued : '—'}</b></div>
   </div>
   ${VT.bar}
-  ${VT.pane('dialer', `<div class="card"><h2>Dialer</h2>
+  ${VT.pane('dialer', `${numHealth()}<div class="card"><h2>Dialer</h2>
       <div class="toggle" style="border:0"><span>Status</span><span class="pill ${stCls}">${stTxt}</span></div>
       <div class="toggle"><span>Dialer enabled</span><input type="checkbox" data-d="enabled" ${d.enabled?'checked':''} ${ready?'':'disabled'}></div>
       <div class="grid g2"><div class="field"><label>Start calling at (their local time)</label><select data-d="startHour" data-num>${[8,9,10,11,12].map(h => `<option value="${h}" ${d.startHour===h?'selected':''}>${h > 12 ? h-12 : h}${h < 12 ? ' AM' : ' PM'}</option>`).join('')}</select></div>
