@@ -166,12 +166,13 @@ const BANK_FORM = 'https://n8n-production-9be3db1c.up.railway.app/form/oneweb-ba
 let EXPD = null, SHOWALLTX = false;
 // Sidebar groups. Keys map to the view functions below.
 const NAVG = [
-  ['', [['overview','Overview'],['insights','Insights'],['coaching','Coaching']]],
-  ['Sales', [['convos','Conversations'],['bookings','Sales calls'],['results','Call results']]],
-  ['Communication', [['voice','AI caller & dialer'],['closer','AI texter (closer)'],['pricing','Pricing & offers'],['test','Test chat']]],
-  ['Clients', [['clients','Clients'],['texting','Texting & reminders'],['reviews','Testimonials']]],
-  ['Money', [['expenses','Expenses']]],
-  ['Tools', [['watch','Video watcher']]]];
+  ['', [['overview','Overview'],['insights','Insights']]],
+  ['Sales', [['convos','Conversations'],['bookings','Sales calls'],['results','Calls']]],
+  ['Outreach', [['voice','Dialer & Emma'],['closer','AI texter'],['pricing','Pricing & offers']]],
+  ['Business', [['clients','Clients'],['expenses','Money']]],
+  ['Tools', [['test','Test chat'],['watch','Video watcher']]]];
+/* old page names now live as tabs inside another page */
+const MOVED = { coaching: ['insights', 'coaching'], texting: ['clients', 'texting'], reviews: ['clients', 'reviews'], sitebookings: ['clients', 'bookings'], costs: ['expenses', 'costs'] };
 const TABS = NAVG.flatMap(g => g[1]);
 let AUTH = null, STATE = null, TAB = 'overview', DRAFT = null, SEL = null, DIRTY = false;
 const $ = s => document.querySelector(s);
@@ -204,7 +205,7 @@ function nav(){
   $('#nav').innerHTML = h; $('#mnav').innerHTML = h;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); });
 }
-function render(){ nav(); const f = { overview, insights, coaching, expenses, convos, closer, pricing, reviews, bookings, results, clients, voice, test, watch, texting }[TAB]; $('#main').innerHTML = f(); bind(); }
+function render(){ if (MOVED[TAB]) { SUBTAB[MOVED[TAB][0]] = MOVED[TAB][1]; TAB = MOVED[TAB][0]; } nav(); const f = { overview, insights: insightsPage, convos, closer, pricing, bookings, results, clients: clientsPage, voice, test, watch, expenses: moneyPage }[TAB] || overview; $('#main').innerHTML = f(); bind(); }
 
 /* ---------- coaching: what to fix, from reviewing real calls ---------- */
 function coaching(){
@@ -585,7 +586,7 @@ function needsYou(){
   const items = [
     [(STATE.convos || []).filter(c => !c.test && c.status === 'needs_human').length, 'conversation(s) need a human reply', 'convos'],
     [(STATE.bookings || []).filter(b => b.status === 'booked' && b.at <= soon).length, 'sales call(s) in the next 24 hours', 'bookings'],
-    [(SITEBK || []).filter(b => !b.st).length, 'new booking request(s) from client websites', 'bookings'],
+    [(SITEBK || []).filter(b => !b.st).length, 'new booking request(s) from client websites', 'sitebookings'],
     [(CX.rxReqs || []).length, 'receptionist number(s) to buy', 'clients'],
     [(CX.saveOffers || []).length, 'discount(s) to apply in Stripe', 'clients'],
     [((TX && TX.reqs) || []).length, 'texting setup(s) waiting for approval', 'texting'],
@@ -747,6 +748,20 @@ function numHealth(){
   return `<div class="card" style="border-color:var(--warn)"><h2>Number health: ${ks.length} resting</h2>${ks.map(n => `<div class="toggle"><span><b>${pp(n)}</b><br><span class="note">${esc(R[n].why || '')} · back ${new Date(R[n].until).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span><span class="pill warn">Resting</span></div>`).join('')}
     <p class="note">The dialer skips these. To replace one for good: release it in Telnyx, swap in one of your spare numbers under Setup, and save.</p></div>`;
 }
+/* pages that hold several old pages as tabs; the inner pages' own big title is dropped */
+const noH1 = h => String(h).replace(/^\s*<h1>[\s\S]*?<\/h1>/, '');
+function insightsPage(){
+  const T = tabs('insights', [['insights', 'Insights'], ['coaching', 'Coaching']], 'insights');
+  return `<h1>Insights</h1>${T.bar}${T.pane('insights', noH1(insights()))}${T.pane('coaching', noH1(coaching()))}`;
+}
+function clientsPage(){
+  const T = tabs('clients', [['list', 'Clients'], ['bookings', 'Site bookings'], ['reviews', 'Testimonials'], ['texting', 'Texting & reminders']], 'list');
+  return `<h1>Clients</h1>${T.bar}${T.pane('list', noH1(clients()))}${T.pane('bookings', siteBookings())}${T.pane('reviews', noH1(reviews()))}${T.pane('texting', noH1(texting()))}`;
+}
+function moneyPage(){
+  const T = tabs('money', [['expenses', 'Expenses'], ['costs', 'API costs']], 'expenses');
+  return `<h1>Money</h1>${T.bar}${T.pane('expenses', noH1(expenses()))}${T.pane('costs', costs())}`;
+}
 function voice(){
   const s = DRAFT;
   const d = Object.assign({ dailyTarget:50, enabled:false, startHour:9, endHour:20, liveAction:'hangup', voicemailUrl:'', perNumberCap:100, connectionId:'' }, s.dialer || {});
@@ -754,7 +769,7 @@ function voice(){
   const ready = d.connectionId && (s.ourNumbers||[]).length;
   const hr = h => ((h % 12) || 12) + (h < 12 ? 'am' : 'pm');
   const VT = tabs('voice', [['dialer', 'Dialer'], ['voicemail', 'Voicemail'], ['emma', 'Emma'], ['test', 'Test call'], ['setup', 'Setup']], 'dialer');
-  return `<h1>AI caller & dialer</h1><p class="sub">Voicemail drops to callable leads. When they text back, the AI closer takes over.</p>
+  return `<h1>Dialer &amp; Emma</h1><p class="sub">Voicemail drops to callable leads. When they text back, the AI closer takes over.</p>
   <div class="grid g4 kpis">
     <div class="card kpi"><span>Calls today</span><b>${t.dialed}</b></div>
     <div class="card kpi"><span>Voicemails left</span><b>${t.voicemail}</b></div>
@@ -1036,7 +1051,7 @@ function bookings(){
   <div class="grid" style="grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:18px">${strip}</div>
   <h2 style="margin:8px 0 12px">Upcoming (${up.length})</h2>${up.length ? up.map(row).join('') : '<div class="card empty">No bookings yet.</div>'}
   ${past.length ? `<h2 style="margin:18px 0 12px">Recent</h2>${past.map(row).join('')}` : ''}
-  ${siteBookings()}`;
+`;
 }
 
 function siteBookings(){
@@ -1063,8 +1078,8 @@ function results(){
     ${keys.map(k => { const d = dials[k] || 0, r = rep[k] || {}; const rate = d ? (100 * (r.replied || 0) / d).toFixed(1) + '%' : '—';
       return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${esc(k)}</td><td>${d}</td><td>${r.replied || 0}</td><td><b>${rate}</b></td><td>${r.preview || 0}</td><td>${r.won || 0}</td>${extra ? `<td>${ramp[k] ?? '—'}</td>` : ''}</tr>`; }).join('')}</table>`; };
   const w = C.week || {};
-  const RT = tabs('results', [['results', 'Results'], ['calls', 'Recent calls'], ['grades', 'Grades & voices'], ['costs', 'Costs']], 'results');
-  return `<h1>Call results</h1><p class="sub">Check once a week. Keep what works, change one thing that doesn't. Reply rate is the number that matters most.</p>
+  const RT = tabs('results', [['results', 'Results'], ['calls', 'Recent calls'], ['grades', 'Grades & voices']], 'results');
+  return `<h1>Calls</h1><p class="sub">Check once a week. Keep what works, change one thing that doesn't. Reply rate is the number that matters most.</p>
   <div class="grid g4 kpis">
     <div class="card kpi"><span>Emma calls (7d)</span><b>${C.total || 0}</b></div>
     <div class="card kpi"><span>Wanted to see site</span><b>${w.wants_to_see_site || 0}</b></div>
@@ -1073,7 +1088,6 @@ function results(){
   ${RT.bar}
   ${RT.pane('calls', callsList())}
   ${RT.pane('grades', voiceTest())}
-  ${RT.pane('costs', costs())}
   ${RT.pane('results', `<div class="card"><h2>By trade</h2>${table(dialsT, R.byTrade || {}, 'Trade')}</div>
   <div class="card"><h2>By phone number</h2><p class="note">Cap today = warm-up limit (starts at 20/day, +10 each week). A number with a much lower reply rate than the rest may be getting flagged as spam: rest it.</p>${table(dialsN, R.byNumber || {}, 'Number', true)}</div>
   `)}`;
@@ -1179,7 +1193,7 @@ function bind(){
     document.querySelectorAll(`[data-sub^="${pg}:"]`).forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll(`[data-pane^="${pg}:"]`).forEach(x => x.classList.toggle('on', x.dataset.pane === b.dataset.sub)); });
   document.querySelectorAll('#main [data-go]').forEach(b => b.onclick = () => { TAB = b.dataset.go; render(); window.scrollTo(0, 0); });
-  bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'texting') bindTexting();
+  bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'clients') bindTexting();
   document.querySelectorAll('[data-tc]').forEach(b => b.onclick = async () => {   // Test call button (AI caller & dialer page)
     const ph = ($('#tc-phone') || {}).value || '', msg = $('#tc-msg');
     store.set('tcPhone', ph, true);
