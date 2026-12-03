@@ -177,6 +177,8 @@ const TABS = NAVG.flatMap(g => g[1]);
 let AUTH = null, STATE = null, TAB = 'overview', DRAFT = null, SEL = null, DIRTY = false;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Every date/time on the dashboard is shown in Eastern time, wherever the browser is.
+(() => { const TZ = 'America/New_York'; for (const m of ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']) { const o = Date.prototype[m]; Date.prototype[m] = function (l, opt) { return o.call(this, l, Object.assign({ timeZone: TZ }, opt || {})); }; } })();
 const ago = t => { if (!t) return '—'; const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s/60)+'m ago' : s < 86400 ? Math.floor(s/3600)+'h ago' : Math.floor(s/86400)+'d ago'; };
 const store = { get(k){ try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v,remember){ try { (remember ? localStorage : sessionStorage).setItem(k,v); } catch(e){} },
@@ -196,7 +198,7 @@ async function load(op='state', extra={}){
   try { INS = await call(EDIT, { op: 'insights' }); } catch (e) {}
   try { EXPD = await call(EXP, {}); } catch (e) {}
   if (!DIRTY) DRAFT = JSON.parse(JSON.stringify(STATE.settings));
-  $('#synced').textContent = 'Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  $('#synced').textContent = 'Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' ET';
   render();
 }
 
@@ -326,7 +328,7 @@ function drillList(k, days) {   // the people behind one card, for the chosen da
   const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const row = (a, b, c, d) => `<tr><td class="note nowrap">${a}</td><td>${b}</td><td class="nowrap">${c}</td><td>${d || ''}</td></tr>`;
   const ph = p => p ? `<span class="note">${esc(prettyPh(p))}</span>` : '';
-  if (k === 'calls' || k === 'talked' || k === 'replies') {
+  if (k === 'calls' || k === 'talked' || k === 'replies' || k === 'previews') {
     const OUT = { wants_to_see_site: 'Wants to see site', busy_call_back: 'Busy, call back', not_interested: 'Not interested', other: 'Other' };
     const key = days[0] + '|' + days[days.length - 1];
     if ((DRC.key !== key || (days.includes(etKey(Date.now())) && Date.now() - (DRC.at || 0) > 60000)) && !DRC.loading) setTimeout(() => drcFetch(days), 0);
@@ -335,6 +337,14 @@ function drillList(k, days) {   // the people behind one card, for the chosen da
     const real = c => !isVm(c) && !/ended before wrap-up/.test(c.note || '');
     const tx = c => OPEN_T === c.call_id && T_CACHE[c.call_id] ? `<tr><td colspan="4" style="padding:0 10px 12px">${trHTML(T_CACHE[c.call_id])}</td></tr>` : '';
     const loading = DRC.loading && DRC.key !== key ? ' Loading the full list…' : '';
+    if (k === 'previews') {
+      const list = (STATE.items || []).filter(i => i.k === k && inR(i.t));
+      const byPh = {}; for (const c of src) if (real(c) && (!byPh[c.phone] || c.at > byPh[c.phone].at)) byPh[c.phone] = c;
+      return { note: list.length + (list.length === 1 ? ' preview' : ' previews') + ' sent. Open the link to see what they got, or replay the call that led to it.' + loading, head: ['When', 'Business', 'Link', 'The call'],
+        rows: list.map(i => { const c = byPh[i.phone]; return row(when(i.t), esc(i.name || 'Unknown business') + (i.city ? ' <span class="note">· ' + esc(i.city) + '</span>' : '') + `<br>${ph(i.phone)}`,
+          i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.url.replace(/^https?:\/\//, '').slice(0, 48))}</a>` : '<span class="note">no link saved</span>',
+          `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${c ? `<span>${tagPills(c)}${c.secs ? ' <span class="note">' + c.secs + 's</span>' : ''}</span>${trBtns(c)}` : '<span class="note">No call found (sent by text)</span>'}</div>`) + (c ? tx(c) : ''); }) };
+    }
     if (k === 'replies') {
       const list = (STATE.items || []).filter(i => i.k === k && inR(i.t));
       const byPh = {}; for (const c of src) if (real(c) && (!byPh[c.phone] || c.at > byPh[c.phone].at)) byPh[c.phone] = c;
@@ -1213,7 +1223,8 @@ function isVm(c) { return /^voicemail left/i.test(c.note || ''); }
 const TAGC = { link: '#f472b6', meeting: '#e879f9', talked: '#22d3ee', callback: '#fbbf24', pay: '#fb923c', won: '#c9a86a', notint: '#f87171', vm: '#a78bfa', owner: '#34d399', desk: '#60a5fa', airec: '#818cf8', menu: '#94a3b8' };
 function tagPills(c) { return callTags(c).map(k => `<span class="pill" ${WHO_KEYS.includes(k) && c.whoWhy ? `title="${esc(c.whoWhy)}"` : ''} style="margin:2px 4px 2px 0;color:${TAGC[k]};background:${TAGC[k]}22;border:1px solid ${TAGC[k]}55">${esc((CTAGS.find(t => t[0] === k) || [0, k])[1])}</span>`).join(''); }
 function callTags(c) { return CTAGS.filter(t => t[2](c)).map(t => t[0]); }
-function dayStart(d) { const x = d ? new Date(d + 'T00:00:00') : new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); }
+function etOffsetMin(t) { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' }); const m = s.match(/GMT([+-]\d+)(?::(\d+))?/); return m ? parseInt(m[1], 10) * 60 + (m[2] ? Math.sign(parseInt(m[1], 10)) * parseInt(m[2], 10) : 0) : -300; }
+function dayStart(d) { const key = d || etKey(Date.now()); const g = Date.parse(key + 'T00:00:00Z'); return g - etOffsetMin(g) * 60e3; }   // midnight Eastern
 function crRange() {
   const t0 = dayStart();
   if (CR.range === 'yesterday') return [t0 - 864e5, t0];
