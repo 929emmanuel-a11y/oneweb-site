@@ -207,7 +207,7 @@ function nav(){
   $('#nav').innerHTML = h; $('#mnav').innerHTML = h;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); });
 }
-function render(){ if (MOVED[TAB]) { SUBTAB[MOVED[TAB][0]] = MOVED[TAB][1]; TAB = MOVED[TAB][0]; } nav(); const f = { overview, insights: insightsPage, convos, closer, pricing, bookings, results, clients: clientsPage, voice, test, watch, expenses: moneyPage }[TAB] || overview; $('#main').innerHTML = f(); bind(); }
+function render(){ if (MOVED[TAB]) { SUBTAB[MOVED[TAB][0]] = MOVED[TAB][1]; TAB = MOVED[TAB][0]; } nav(); const f = { overview, insights: insightsPage, convos, closer, pricing, bookings, results, clients: clientsPage, voice, test, watch, expenses: moneyPage }[TAB] || overview; const _m = $('#main'), _y = window.scrollY, _k = e => e.tagName + '.' + e.className, _sc = []; _m.querySelectorAll('*').forEach(e => { if (e.scrollTop > 0) _sc.push([_k(e), [..._m.querySelectorAll(e.tagName)].filter(x => _k(x) === _k(e)).indexOf(e), e.scrollTop]); }); _m.innerHTML = f(); bind(); _sc.forEach(([k, i, t]) => { const el = [..._m.querySelectorAll(k.split('.')[0])].filter(x => _k(x) === k)[i]; if (el) el.scrollTop = t; }); window.scrollTo(0, _y); }
 
 /* ---------- coaching: what to fix, from reviewing real calls ---------- */
 function coaching(){
