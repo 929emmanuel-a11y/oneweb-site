@@ -616,8 +616,10 @@ function bindExpenses() {
 /* ORGANIC LEADS: posts from Reddit, Facebook, Craigslist, Nextdoor, Google Alerts and Brave that the Intent Radar scored as buyers */
 const ORG_NEED = { website: 'Website', ai_receptionist: 'AI receptionist', booking: 'Booking', reviews: 'Reviews', automation: 'Automation', custom: 'Custom build', none: 'Other' };
 const ORG_SRC = { reddit: 'Reddit (direct)', google_alerts: 'Google Alerts / Brave', craigslist: 'Craigslist (direct)' };
-function orgStatus(){ try { return JSON.parse(store.get('org_status') || '{}'); } catch (e) { return {}; } }
-function orgSet(link, st){ const m = orgStatus(); if (st) m[link] = { st, at: Date.now() }; else delete m[link]; store.set('org_status', JSON.stringify(m), true); }
+/* Replied / Skipped is saved in n8n (organic_leads table), so it is the same on every device */
+function orgStatus(){ const m = {}; ((ORGD && ORGD.leads) || []).forEach(l => { if (l.status) m[l.link] = { st: l.status, at: Date.parse(l.status_at || 0) }; }); return m; }
+async function orgSet(l, st){ const prev = l.status; l.status = st || ''; l.status_at = new Date().toISOString(); render();
+  try { await call(ORG, { op: 'status', id: l.id, status: st || '' }); } catch (e) { l.status = prev; render(); alert(e.auth ? 'Your login expired. Sign in again.' : "Couldn't save that. Try again."); } }
 function orgCard(l, i){
   const st = orgStatus()[l.link];
   return `<div class="card olead ${st ? 'done' : ''}">
@@ -657,7 +659,7 @@ function organicPage(){
 function bindOrganic(){
   document.querySelectorAll('[data-ocopy]').forEach(el => el.onclick = async () => { const l = ORGLIST[+el.dataset.oi] || {}; const txt = l[el.dataset.ocopy] || ''; const lab = el.textContent;
     try { await navigator.clipboard.writeText(txt); el.textContent = 'Copied'; } catch (e) { el.textContent = "Couldn't copy"; } setTimeout(() => { el.textContent = lab; }, 1500); });
-  document.querySelectorAll('[data-ost]').forEach(el => el.onclick = () => { const l = ORGLIST[+el.dataset.oi]; if (!l) return; orgSet(l.link, el.dataset.ost); render(); });
+  document.querySelectorAll('[data-ost]').forEach(el => el.onclick = () => { const l = ORGLIST[+el.dataset.oi]; if (!l) return; orgSet(l, el.dataset.ost); });
 }
 /* sub-tabs inside a page: panes stay in the page (unsaved inputs keep their values), switching just shows/hides */
 const SUBTAB = {};
