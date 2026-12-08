@@ -76,6 +76,10 @@ button.toggle.needs:first-of-type{border-top:0}button.toggle.needs:hover b{color
 .chatbox{display:flex;gap:10px;margin-top:14px}.chatbox input{flex:1}
 .empty{color:var(--mut);padding:30px;text-align:center}
 .note{font-size:12px;color:var(--mut);margin-top:6px}
+.olead{margin-bottom:16px}.olead .ohead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.olead .ohead .when{margin-left:auto;color:var(--mut);font-size:12px}
+.olead h3{font-family:var(--sans);font-size:16px;font-weight:600;margin:0 0 12px;line-height:1.35}.olead .olab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px;display:flex;align-items:center;gap:10px}
+.olead .obox{background:var(--bg3);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}.olead .olink{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.olead .olink a{color:var(--gold2);overflow-wrap:anywhere;font-size:13px}
+.olead details summary{cursor:pointer;color:var(--mut);font-size:12px;margin-top:12px}.olead .oact{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.pill.sc8{color:#34d399;background:rgba(52,211,153,.15)}.pill.sc5{color:#fbbf24;background:rgba(251,191,36,.12)}.olead.done{opacity:.55}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}
 .err{color:var(--bad);font-size:13px;min-height:18px}
 .hide{display:none!important}
@@ -162,6 +166,8 @@ const EDIT = 'https://n8n-production-9be3db1c.up.railway.app/webhook/oneweb-prev
 const BUY = 'https://n8n-production-9be3db1c.up.railway.app/webhook/oneweb-rx-buy';
 let CX = {};
 const EXP = 'https://n8n-production-9be3db1c.up.railway.app/webhook/oneweb-expenses';
+const ORG = 'https://n8n-production-9be3db1c.up.railway.app/webhook/oneweb-organic';
+let ORGD = null;
 const BANK_FORM = 'https://n8n-production-9be3db1c.up.railway.app/form/oneweb-bank-connect-jkc4br';
 let EXPD = null, SHOWALLTX = false;
 // Sidebar groups. Keys map to the view functions below.
@@ -169,6 +175,7 @@ const NAVG = [
   ['', [['overview','Overview'],['insights','Insights']]],
   ['Sales', [['convos','Conversations'],['bookings','Sales calls'],['results','Calls']]],
   ['Outreach', [['voice','Dialer & Emma'],['closer','AI texter'],['pricing','Pricing & offers']]],
+  ['Organic', [['organic','Organic leads']]],
   ['Business', [['clients','Clients'],['expenses','Money']]],
   ['Tools', [['test','Test chat'],['watch','Video watcher']]]];
 /* old page names now live as tabs inside another page */
@@ -197,6 +204,7 @@ async function load(op='state', extra={}){
   try { CX = await call(EDIT, { op: 'clients' }); CLIENTS = CX.clients || []; } catch (e) {}
   try { INS = await call(EDIT, { op: 'insights' }); } catch (e) {}
   try { EXPD = await call(EXP, {}); } catch (e) {}
+  try { ORGD = await call(ORG, {}); } catch (e) {}
   if (!DIRTY) DRAFT = JSON.parse(JSON.stringify(STATE.settings));
   $('#synced').textContent = 'Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' ET';
   render();
@@ -207,7 +215,7 @@ function nav(){
   $('#nav').innerHTML = h; $('#mnav').innerHTML = h;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); });
 }
-function render(){ if (MOVED[TAB]) { SUBTAB[MOVED[TAB][0]] = MOVED[TAB][1]; TAB = MOVED[TAB][0]; } nav(); const f = { overview, insights: insightsPage, convos, closer, pricing, bookings, results, clients: clientsPage, voice, test, watch, expenses: moneyPage }[TAB] || overview; const _m = $('#main'), _y = window.scrollY, _k = e => e.tagName + '.' + e.className, _sc = []; _m.querySelectorAll('*').forEach(e => { if (e.scrollTop > 0) _sc.push([_k(e), [..._m.querySelectorAll(e.tagName)].filter(x => _k(x) === _k(e)).indexOf(e), e.scrollTop]); }); _m.innerHTML = f(); bind(); _sc.forEach(([k, i, t]) => { const el = [..._m.querySelectorAll(k.split('.')[0])].filter(x => _k(x) === k)[i]; if (el) el.scrollTop = t; }); window.scrollTo(0, _y); }
+function render(){ if (MOVED[TAB]) { SUBTAB[MOVED[TAB][0]] = MOVED[TAB][1]; TAB = MOVED[TAB][0]; } nav(); const f = { overview, insights: insightsPage, convos, closer, pricing, bookings, results, clients: clientsPage, voice, test, watch, expenses: moneyPage, organic: organicPage }[TAB] || overview; const _m = $('#main'), _y = window.scrollY, _k = e => e.tagName + '.' + e.className, _sc = []; _m.querySelectorAll('*').forEach(e => { if (e.scrollTop > 0) _sc.push([_k(e), [..._m.querySelectorAll(e.tagName)].filter(x => _k(x) === _k(e)).indexOf(e), e.scrollTop]); }); _m.innerHTML = f(); bind(); _sc.forEach(([k, i, t]) => { const el = [..._m.querySelectorAll(k.split('.')[0])].filter(x => _k(x) === k)[i]; if (el) el.scrollTop = t; }); window.scrollTo(0, _y); }
 
 /* ---------- coaching: what to fix, from reviewing real calls ---------- */
 function coaching(){
@@ -605,6 +613,54 @@ function bindExpenses() {
     const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); el.download = `business-expenses-${a}-to-${b}.csv`; el.click(); };
 }
 
+/* ORGANIC LEADS: posts from Reddit, Facebook, Craigslist, Nextdoor, Google Alerts and Brave that the Intent Radar scored as buyers */
+const ORG_NEED = { website: 'Website', ai_receptionist: 'AI receptionist', booking: 'Booking', reviews: 'Reviews', automation: 'Automation', custom: 'Custom build', none: 'Other' };
+const ORG_SRC = { reddit: 'Reddit (direct)', google_alerts: 'Google Alerts / Brave', craigslist: 'Craigslist (direct)' };
+/* Replied / Skipped is saved in n8n (organic_leads table), so it is the same on every device */
+function orgStatus(){ const m = {}; ((ORGD && ORGD.leads) || []).forEach(l => { if (l.status) m[l.link] = { st: l.status, at: Date.parse(l.status_at || 0) }; }); return m; }
+async function orgSet(l, st){ const prev = l.status; l.status = st || ''; l.status_at = new Date().toISOString(); render();
+  try { await call(ORG, { op: 'status', id: l.id, status: st || '' }); } catch (e) { l.status = prev; render(); alert(e.auth ? 'Your login expired. Sign in again.' : "Couldn't save that. Try again."); } }
+function orgCard(l, i){
+  const st = orgStatus()[l.link];
+  return `<div class="card olead ${st ? 'done' : ''}">
+    <div class="ohead"><span class="pill ${l.score >= 8 ? 'sc8' : 'sc5'}">${l.score}/10</span><span class="pill">${esc(ORG_NEED[l.need] || l.need || '—')}</span><span class="pill">${esc(l.site || l.source || '')}</span>${st ? `<span class="pill ok">${st.st === 'replied' ? 'Replied' : 'Skipped'}</span>` : ''}<span class="when">${l.at ? ago(Date.parse(l.at)) : ''}</span></div>
+    <h3>${esc(l.title || '(no title)')}</h3>
+    <div class="olab">Pain point</div><div class="obox">${esc(l.summary || '—')}</div>
+    <div class="olab">Your reply <button class="btn btn-line btn-sm" data-ocopy="reply" data-oi="${i}">Copy reply</button></div><div class="obox">${esc(l.reply || '—')}</div>
+    <div class="olab">Link <button class="btn btn-line btn-sm" data-ocopy="link" data-oi="${i}">Copy link</button></div>
+    <div class="olink"><a href="${esc(l.link)}" target="_blank" rel="noopener">${esc(l.link)}</a></div>
+    ${l.body ? `<details><summary>What they posted</summary><div class="obox" style="margin-top:8px">${esc(l.body)}</div></details>` : ''}
+    <div class="oact">${st ? `<button class="btn btn-line btn-sm" data-ost="" data-oi="${i}">Undo</button>` : `<button class="btn btn-gold btn-sm" data-ost="replied" data-oi="${i}">Mark replied</button><button class="btn btn-line btn-sm" data-ost="skipped" data-oi="${i}">Skip</button>`}</div>
+  </div>`;
+}
+let ORGLIST = [];
+function organicPage(){
+  const T = tabs('organic', [['overview', 'Overview'], ['hot', 'Top leads (8+)'], ['maybe', 'Maybe (5–7)'], ['done', 'Handled']], 'overview');
+  if (!ORGD) return `<h1>Organic leads</h1><div class="card"><p class="note">Couldn't load leads. Refresh to try again.</p></div>`;
+  const stm = orgStatus(), leads = ORGD.leads || [];
+  const open = leads.filter(l => !stm[l.link]), hot = open.filter(l => l.score >= 8), maybe = open.filter(l => l.score < 8), done = leads.filter(l => stm[l.link]);
+  ORGLIST = []; const cards = arr => arr.length ? arr.map(l => { ORGLIST.push(l); return orgCard(l, ORGLIST.length - 1); }).join('') : '<div class="card"><p class="note">Nothing here yet. New posts are checked every hour.</p></div>';
+  const t = ORGD.today || {}, w = ORGD.week || {}, days = (ORGD.days || []).slice(-7).reverse();
+  const src = Object.entries(ORGD.bySource || {}), need = Object.entries(ORGD.byNeed || {}).sort((a, b) => b[1] - a[1]);
+  const lr = ORGD.lastRun && ORGD.lastRun.at ? ago(Date.parse(ORGD.lastRun.at)) : '—';
+  const overview = `<div class="grid g4 kpis">
+      <div class="card kpi"><span>Posts found today</span><b>${t.found || 0}</b></div>
+      <div class="card kpi"><span>Scored by AI today</span><b>${t.scanned || 0}</b></div>
+      <div class="card kpi"><span>Top leads today (8+)</span><b>${t.hot || 0}</b></div>
+      <div class="card kpi"><span>Top leads, 7 days</span><b>${w.hot || 0}</b></div></div>
+    <div class="grid g2">
+      <div class="card"><h2>Last 7 days</h2><table class="itbl"><tr><th>Day</th><th>Found</th><th>Scored</th><th>8+</th><th>5–7</th></tr>${days.map(d => `<tr><td class="nowrap">${esc(d.day)}</td><td>${d.found}</td><td>${d.scanned}</td><td><b>${d.hot}</b></td><td>${d.maybe}</td></tr>`).join('') || '<tr><td colspan="5" class="note">No runs yet</td></tr>'}</table><p class="note">Last check ${lr}. Open: ${hot.length} top, ${maybe.length} maybe.</p></div>
+      <div class="card"><h2>Where they come from (7 days)</h2><table class="itbl"><tr><th>Source</th><th>Leads</th><th>8+</th></tr>${src.map(([k, v]) => `<tr><td>${esc(ORG_SRC[k] || k)}</td><td>${v.all}</td><td><b>${v.hot}</b></td></tr>`).join('') || '<tr><td colspan="3" class="note">No leads yet</td></tr>'}</table>
+      <h2 style="margin-top:18px">What they need (8+)</h2><table class="itbl">${need.map(([k, v]) => `<tr><td>${esc(ORG_NEED[k] || k)}</td><td><b>${v}</b></td></tr>`).join('') || '<tr><td class="note">No top leads yet</td></tr>'}</table></div></div>
+    <h2 style="margin:22px 0 12px">Newest top leads</h2>${cards(hot.slice(0, 5))}`;
+  return `<h1>Organic leads</h1><p class="sub">People asking for a website, receptionist, booking, automation and more. Found on Reddit, Facebook, Craigslist, Nextdoor and Quora, then scored by AI. 8+/10 also ping Telegram.</p>
+    ${T.bar}${T.pane('overview', overview)}${T.pane('hot', cards(hot))}${T.pane('maybe', cards(maybe))}${T.pane('done', cards(done))}`;
+}
+function bindOrganic(){
+  document.querySelectorAll('[data-ocopy]').forEach(el => el.onclick = async () => { const l = ORGLIST[+el.dataset.oi] || {}; const txt = l[el.dataset.ocopy] || ''; const lab = el.textContent;
+    try { await navigator.clipboard.writeText(txt); el.textContent = 'Copied'; } catch (e) { el.textContent = "Couldn't copy"; } setTimeout(() => { el.textContent = lab; }, 1500); });
+  document.querySelectorAll('[data-ost]').forEach(el => el.onclick = () => { const l = ORGLIST[+el.dataset.oi]; if (!l) return; orgSet(l, el.dataset.ost); });
+}
 /* sub-tabs inside a page: panes stay in the page (unsaved inputs keep their values), switching just shows/hides */
 const SUBTAB = {};
 function tabs(page, list, def){
@@ -1297,7 +1353,7 @@ function bind(){
     document.querySelectorAll(`[data-sub^="${pg}:"]`).forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll(`[data-pane^="${pg}:"]`).forEach(x => x.classList.toggle('on', x.dataset.pane === b.dataset.sub)); });
   document.querySelectorAll('#main [data-go]').forEach(b => b.onclick = () => { TAB = b.dataset.go; render(); window.scrollTo(0, 0); });
-  bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'clients') bindTexting(); if (TAB === 'results') bindCalls();
+  bindActivity(); bindInsights(); if (TAB === 'expenses') bindExpenses(); if (TAB === 'watch') bindWatch(); if (TAB === 'clients') bindTexting(); if (TAB === 'results') bindCalls(); if (TAB === 'organic') bindOrganic();
   document.querySelectorAll('[data-tc]').forEach(b => b.onclick = async () => {   // Test call button (AI caller & dialer page)
     const ph = ($('#tc-phone') || {}).value || '', msg = $('#tc-msg');
     store.set('tcPhone', ph, true);
