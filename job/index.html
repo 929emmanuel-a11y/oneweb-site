@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>One Web — Job Leads</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--bg2:#121211;--bg3:#1a1a18;--line:rgba(237,232,224,.10);--txt:#ede8e0;--mut:#9b958c;--gold:#c9a86a;--gold2:#e6cf9e;--ok:#7bc47f;--warn:#e0a458;--bad:#e06c6c;--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
+.top a{color:var(--mut);text-decoration:none;font-size:13px}.top a:hover{color:var(--txt)}
+.brand{font-family:var(--serif);font-size:24px}.brand span{color:var(--gold)}
+main{padding:28px clamp(16px,4vw,40px);max-width:1150px;margin:0 auto}
+h1{font-family:var(--serif);font-weight:400;font-size:40px;margin:0 0 4px}
+h2{font-family:var(--serif);font-weight:400;font-size:24px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 24px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.1}.kpi span{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:800px){.g2{grid-template-columns:1fr}}
+label{display:block;font-size:11px;color:var(--mut);letter-spacing:.07em;text-transform:uppercase;margin:0 0 6px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+textarea{min-height:70px;resize:vertical}
+.field{margin-bottom:14px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>.field{flex:1;min-width:140px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 16px}.checks label{display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--txt);margin:0}
+.btn{border:0;border-radius:99px;padding:9px 18px;cursor:pointer;font-weight:600}
+.btn-gold{background:var(--gold);color:#0a0a0a}.btn-gold:hover{background:var(--gold2)}
+.btn-line{background:none;border:1px solid var(--line)}.btn-line:hover{border-color:var(--gold)}
+.btn-sm{padding:5px 11px;font-size:12px}.btn-bad{background:none;border:1px solid rgba(224,108,108,.5);color:var(--bad)}
+.mix{width:100%;border-collapse:collapse}.mix td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mix td:nth-child(3){width:110px}.mix td:last-child{width:150px;text-align:right;white-space:nowrap}
+.mix input[type=number]{text-align:right}
+.bar{height:6px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:4px}.bar div{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.total{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:8px}
+.addrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.addrow input{flex:2;min-width:160px}.addrow select{flex:1;min-width:120px}
+.savebar{position:sticky;bottom:12px;display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:6px 0 18px}
+.savebar span{color:var(--mut);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{background:none;border:1px solid var(--line);color:var(--mut);border-radius:99px;padding:5px 12px;font-size:12px;cursor:pointer}.chip.on{background:var(--gold);border-color:var(--gold);color:#0a0a0a}
+.job{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.job h3{margin:0;font-size:15px;font-weight:600}.job .meta{color:var(--mut);font-size:12px}
+.job .pitch{grid-column:1/-1;background:var(--bg3);border-radius:10px;padding:10px 12px;font-size:13px;white-space:pre-wrap}
+.job .acts{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:99px;background:var(--bg3);color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-left:6px;vertical-align:middle}
+.pill.queued{color:var(--gold2)}.pill.processing{color:var(--warn)}.pill.completed{color:var(--ok)}.pill.failed{color:var(--bad)}
+.empty{color:var(--mut);padding:18px 0}
+.muted{color:var(--mut);font-size:12px}
+.hide{display:none!important}
+#login{max-width:360px;margin:10vh auto}
+a.lnk{color:var(--gold2)}
+code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="top"><a href="/app/">← Studio dashboard</a><div class="brand">One Web<span>.</span></div></div>
+
+<div id="login" class="card hide">
+  <h2>Sign in</h2>
+  <div class="field"><label>Username</label><input id="lu" type="text" autocomplete="username"></div>
+  <div class="field"><label>Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+  <div class="checks" style="margin-bottom:14px"><label><input id="lr" type="checkbox" checked> Remember me</label></div>
+  <button id="lbtn" class="btn btn-gold">Sign in</button>
+  <p id="lerr" style="color:var(--bad)"></p>
+</div>
+
+<main id="app" class="hide">
+  <h1>Job leads</h1>
+  <p class="sub">Businesses hiring on Indeed, Glassdoor and ZipRecruiter, cleaned, deduplicated and queued with a drafted pitch. <span id="synced" class="muted"></span></p>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="g2">
+    <div class="card">
+      <h2>Daily run</h2>
+      <div class="checks" style="margin-bottom:14px"><label><input id="s_enabled" type="checkbox"> Scrape every day</label></div>
+      <div class="row">
+        <div class="field"><label>Results per day (cap)</label><input id="s_cap" type="number" min="10" max="500" step="10"></div>
+        <div class="field"><label>Location</label><input id="s_loc" type="text" placeholder="United States, or a city like Austin, TX"></div>
+      </div>
+      <div class="field"><label>Job boards</label>
+        <div class="checks"><label><input id="b_indeed" type="checkbox"> Indeed</label><label><input id="b_glassdoor" type="checkbox"> Glassdoor</label><label><input id="b_ziprecruiter" type="checkbox"> ZipRecruiter</label></div>
+      </div>
+      <p class="muted" id="costnote"></p>
+    </div>
+
+    <div class="card">
+      <h2>Filters</h2>
+      <div class="row">
+        <div class="field"><label>Min pay ($/hour)</label><input id="f_hourly" type="number" min="0" step="0.5"></div>
+        <div class="field"><label>Min salary ($/year)</label><input id="f_annual" type="number" min="0" step="1000"></div>
+        <div class="field"><label>Max post age (days)</label><input id="f_age" type="number" min="1" max="30"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Remote</label><select id="f_remote"><option value="any">Any</option><option value="onsite">On-site only</option><option value="remote">Remote only</option></select></div>
+        <div class="field"><label>Missing pay</label><select id="f_unknown"><option value="keep">Keep postings with no pay</option><option value="drop">Drop them</option></select></div>
+      </div>
+      <div class="field"><label>Company size (Glassdoor)</label>
+        <div class="checks" id="f_sizes"></div>
+      </div>
+      <div class="field"><label>Skip companies or titles containing (comma separated)</label><textarea id="f_excl"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Title mix</h2>
+    <p class="muted" style="margin-top:-6px">How the daily cap is split. Change one and the others adjust so the total stays 100%.</p>
+    <table class="mix"><tbody id="mix"></tbody></table>
+    <div class="total"><span id="mixnote"></span><span id="mixtotal"></span></div>
+    <div class="addrow">
+      <input id="newtitle" type="text" placeholder="Add a job title, e.g. customer service">
+      <select id="newcat"><option value="custom">Pitch: general</option><option value="receptionist">Pitch: receptionist</option><option value="web_design">Pitch: web design</option><option value="seo">Pitch: SEO</option></select>
+      <button id="addbtn" class="btn btn-line">Add title</button>
+    </div>
+  </div>
+
+  <div class="savebar"><span id="dirty"></span><button id="discard" class="btn btn-line">Discard</button><button id="save" class="btn btn-gold">Save settings</button></div>
+
+  <div class="card">
+    <h2>Queue</h2>
+    <div class="chips" id="chips"></div>
+    <div id="jobs"></div>
+  </div>
+
+  <div class="card">
+    <h2>Worker endpoint</h2>
+    <p class="muted">POST to <code id="ep"></code> with the same login (HTTP Basic). <br>
+    <code>{"op":"worker_next","worker":"my-worker"}</code> hands back the oldest queued job with its pitch and marks it processing.<br>
+    <code>{"op":"worker_update","id":123,"status":"completed","note":"..."}</code> reports back (completed, failed, or queued to retry). A job stuck in processing for 30 minutes goes back in the queue.</p>
+  </div>
+</main>
+
+<script>
+const API = 'https://n8n-production-9be3db1c.up.railway.app/webhook/oneweb-jobs';
+const SIZES = [['1','1–200'],['2','201–500'],['3','501–1,000'],['4','1,001–5,000'],['5','5,001+']];
+const CATS = {receptionist:'receptionist', web_design:'web design', seo:'SEO', custom:'general'};
+let AUTH = null, STATE = null, DRAFT = null, DIRTY = false, FILTER = 'queued';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago = t => { if (!t) return '—'; const s = (Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s/60)+'m ago' : s < 86400 ? Math.floor(s/3600)+'h ago' : Math.floor(s/86400)+'d ago'; };
+const store = { get(k){ try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v,r){ try { (r ? localStorage : sessionStorage).setItem(k,v); } catch(e){} },
+  clear(k){ try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch(e){} } };
+
+async function call(body){
+  const r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Basic '+AUTH }, body: JSON.stringify(body) });
+  if (r.status === 401 || r.status === 403) { const e = new Error('auth'); e.auth = true; throw e; }
+  if (!r.ok) throw new Error('Server error '+r.status);
+  return r.json();
+}
+async function load(){
+  STATE = await call({ op:'state' });
+  if (STATE.ok === false) throw new Error(STATE.error || 'error');
+  if (!DIRTY) DRAFT = JSON.parse(JSON.stringify(STATE.settings));
+  $('#synced').textContent = '· synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  render();
+}
+
+// ---- title mix math: always exactly 100, one decimal ----
+const r1 = n => Math.round(n*10)/10;
+function fix(t, keep){
+  t.forEach(x => x.pct = Math.max(0, r1(Number(x.pct)||0)));
+  if (!t.length) return t;
+  if (t.reduce((a,x)=>a+x.pct,0) <= 0) t.forEach(x => x.pct = r1(100/t.length));
+  const d = r1(100 - t.reduce((a,x)=>a+x.pct,0));
+  if (d) {
+    const pool = t.filter(x => x !== keep); const use = pool.length ? pool : t;
+    const tgt = d > 0 ? use[use.length-1] : use.reduce((a,x)=> x.pct > a.pct ? x : a, use[0]);
+    tgt.pct = Math.max(0, r1(tgt.pct + d));
+  }
+  return t;
+}
+function setPct(i, v){
+  const t = DRAFT.titles; v = r1(Math.max(0, Math.min(100, Number(v)||0)));
+  if (t.length === 1) { t[0].pct = 100; return; }
+  const others = t.filter((_,j)=>j!==i), osum = others.reduce((a,x)=>a+x.pct,0), rest = 100 - v;
+  t[i].pct = v;
+  others.forEach(x => x.pct = osum > 0 ? x.pct/osum*rest : rest/others.length);
+  fix(t, t[i]);
+}
+function addTitle(title, cat){
+  const t = DRAFT.titles;
+  if (!t.length) { t.push({title, category:cat, pct:100}); return; }
+  const lead = t.reduce((a,x)=> x.pct > a.pct ? x : a, t[0]);
+  if (100 - lead.pct < 1) lead.pct = 95;
+  const rest = 100 - lead.pct;
+  t.push({title, category:cat, pct:0});
+  const others = t.filter(x => x !== lead);
+  others.forEach(x => x.pct = rest/others.length);
+  fix(t, lead);
+}
+function delTitle(i){
+  const t = DRAFT.titles, gone = t.splice(i,1)[0];
+  if (!t.length) return;
+  const sum = t.reduce((a,x)=>a+x.pct,0);
+  t.forEach(x => x.pct = sum > 0 ? x.pct + gone.pct * x.pct/sum : 100/t.length);
+  fix(t);
+}
+
+function markDirty(){ DIRTY = true; $('#dirty').textContent = 'Unsaved changes'; }
+function readForm(){
+  DRAFT.enabled = $('#s_enabled').checked;
+  DRAFT.dailyCap = Number($('#s_cap').value) || 120;
+  DRAFT.location = $('#s_loc').value;
+  DRAFT.boards = { indeed: $('#b_indeed').checked, glassdoor: $('#b_glassdoor').checked, ziprecruiter: $('#b_ziprecruiter').checked };
+  const f = DRAFT.filters;
+  f.minHourly = Number($('#f_hourly').value) || 0;
+  f.minAnnual = Number($('#f_annual').value) || 0;
+  f.maxAgeDays = Number($('#f_age').value) || 7;
+  f.remote = $('#f_remote').value;
+  f.dropUnknownPay = $('#f_unknown').value === 'drop';
+  f.companySizes = SIZES.map(s => s[0]).filter(k => $('#sz_'+k).checked);
+  f.excludeWords = $('#f_excl').value;
+}
+
+function renderMix(){
+  const t = DRAFT.titles, cap = Number(DRAFT.dailyCap)||120;
+  $('#mix').innerHTML = t.map((x,i) => `<tr data-i="${i}">
+    <td><b>${esc(x.title)}</b><div class="muted">pitch: ${esc(CATS[x.category]||'general')} · about ${Math.round(cap*x.pct/100)} a day</div><div class="bar"><div style="width:${x.pct}%"></div></div></td>
+    <td></td>
+    <td><input type="number" min="0" max="100" step="0.1" value="${x.pct}" data-pct="${i}" aria-label="Percent for ${esc(x.title)}"></td>
+    <td>%  <span data-delwrap="${i}"><button class="btn btn-sm btn-line" data-del="${i}">Delete</button></span></td></tr>`).join('');
+  const sum = r1(t.reduce((a,x)=>a+x.pct,0));
+  $('#mixtotal').textContent = 'Total '+sum+'%';
+  $('#mixnote').textContent = t.length+' title'+(t.length===1?'':'s');
+  document.querySelectorAll('[data-pct]').forEach(el => el.onchange = () => { readForm(); setPct(+el.dataset.pct, el.value); markDirty(); renderMix(); });
+  document.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+    const i = +el.dataset.del, w = document.querySelector(`[data-delwrap="${i}"]`);
+    w.innerHTML = `<button class="btn btn-sm btn-bad" data-yes="${i}">Confirm delete</button> <button class="btn btn-sm btn-line" data-no>Cancel</button>`;
+    w.querySelector('[data-yes]').onclick = () => { if (DRAFT.titles.length <= 1) { alert('Keep at least one title.'); renderMix(); return; } readForm(); delTitle(i); markDirty(); renderMix(); };
+    w.querySelector('[data-no]').onclick = () => renderMix();
+  });
+}
+
+function renderSettings(){
+  const s = DRAFT, f = s.filters;
+  $('#s_enabled').checked = !!s.enabled; $('#s_cap').value = s.dailyCap; $('#s_loc').value = s.location || '';
+  ['indeed','glassdoor','ziprecruiter'].forEach(b => $('#b_'+b).checked = !!(s.boards||{})[b]);
+  $('#f_hourly').value = f.minHourly || ''; $('#f_annual').value = f.minAnnual || ''; $('#f_age').value = f.maxAgeDays;
+  $('#f_remote').value = f.remote || 'any'; $('#f_unknown').value = f.dropUnknownPay ? 'drop' : 'keep';
+  $('#f_sizes').innerHTML = SIZES.map(([k,l]) => `<label><input id="sz_${k}" type="checkbox" ${ (f.companySizes||[]).includes(k) ? 'checked':''}> ${l}</label>`).join('');
+  $('#f_excl').value = f.excludeWords || '';
+  const cap = Number(s.dailyCap)||120;
+  $('#costnote').textContent = `About ${cap} postings a day, roughly $${(cap*30*0.0008).toFixed(2)}–$${(cap*30*0.0015+3).toFixed(2)} a month in Apify credits.`;
+  document.querySelectorAll('#app .card input, #app .card select, #app .card textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); }; });
+  renderMix();
+}
+
+function renderKpis(){
+  const c = STATE.counts || {}, r = STATE.lastRun;
+  const k = [['Queued', c.queued||0], ['Processing', c.processing||0], ['Completed', c.completed||0], ['Failed', c.failed||0],
+    ['Last run', r ? ago(r.at) : 'never'], ['Kept last run', r ? r.kept + ' of ' + r.scraped : '—']];
+  $('#kpis').innerHTML = k.map(([l,v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+
+function renderJobs(){
+  const rows = (STATE.rows||[]).filter(r => FILTER === 'all' || r.status === FILTER);
+  const c = STATE.counts||{};
+  $('#chips').innerHTML = [['queued','Queued'],['processing','Processing'],['completed','Completed'],['failed','Failed'],['all','All']]
+    .map(([k,l]) => `<button class="chip ${FILTER===k?'on':''}" data-f="${k}">${l} ${k==='all'?(STATE.rows||[]).length:(c[k]||0)}</button>`).join('');
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; renderJobs(); });
+  if (!rows.length) { $('#jobs').innerHTML = `<div class="empty">Nothing ${FILTER==='all'?'yet':FILTER} right now.</div>`; return; }
+  const pay = r => { const a = r.salary_min, b = r.salary_max; if (!a && !b) return ''; const p = String(r.salary_period||'').toLowerCase(); const u = /hour/.test(p)?'/hr':/year|annual/.test(p)?'/yr':/month/.test(p)?'/mo':''; const f = n => n >= 1000 ? '$'+Math.round(n/1000)+'k' : '$'+n; return ' · '+(a&&b&&a!==b ? f(a)+'–'+f(b) : f(a||b))+u; };
+  $('#jobs').innerHTML = rows.map(r => `<div class="job">
+    <div><h3>${esc(r.company)} <span class="pill ${esc(r.status)}">${esc(r.status)}</span></h3>
+      <div class="meta">${esc(r.title||r.search_title)} · ${esc([r.city, r.region].filter(Boolean).join(', ') || 'location n/a')}${esc(pay(r))} · ${esc(r.source)} · posted ${esc(ago(r.posted_at))}${r.remote?' · remote':''}${r.company_size?' · '+esc(r.company_size)+' staff':''}${r.status_note?' · '+esc(r.status_note):''}</div></div>
+    <div class="acts"><a class="btn btn-sm btn-line" href="${esc(r.job_url)}" target="_blank" rel="noopener">Posting</a><button class="btn btn-sm btn-line" data-copy="${r.id}">Copy pitch</button></div>
+    <div class="pitch">${esc(r.pitch)}</div></div>`).join('');
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const r = rows.find(x => String(x.id) === b.dataset.copy); try { await navigator.clipboard.writeText(r.pitch); b.textContent = 'Copied'; } catch(e) { b.textContent = 'Copy failed'; } });
+}
+
+function render(){ renderKpis(); if (!DIRTY) renderSettings(); renderJobs(); $('#ep').textContent = API; }
+
+$('#addbtn').onclick = () => {
+  const v = $('#newtitle').value.trim(); if (!v) return;
+  if (DRAFT.titles.some(x => x.title.toLowerCase() === v.toLowerCase())) { alert('That title is already in the mix.'); return; }
+  if (DRAFT.titles.length >= 15) { alert('Up to 15 titles.'); return; }
+  readForm(); addTitle(v, $('#newcat').value); $('#newtitle').value = ''; markDirty(); renderMix();
+};
+$('#newtitle').onkeydown = e => { if (e.key === 'Enter') $('#addbtn').click(); };
+$('#discard').onclick = () => { DIRTY = false; $('#dirty').textContent = ''; DRAFT = JSON.parse(JSON.stringify(STATE.settings)); renderSettings(); };
+$('#save').onclick = async () => {
+  readForm(); $('#dirty').textContent = 'Saving…';
+  try { const r = await call({ op:'save', settings: DRAFT }); if (!r.ok) throw new Error(r.error||'error'); DIRTY = false; $('#dirty').textContent = 'Saved'; await load(); }
+  catch(e){ $('#dirty').textContent = e.auth ? 'Signed out' : 'Could not save: '+e.message; }
+};
+
+function logout(){ store.clear('ow_auth'); AUTH = null; $('#app').classList.add('hide'); $('#login').classList.remove('hide'); }
+async function start(){
+  AUTH = store.get('ow_auth');
+  if (!AUTH) { $('#login').classList.remove('hide'); return; }
+  try { await load(); $('#app').classList.remove('hide'); }
+  catch(e){ if (e.auth) logout(); else { $('#login').classList.remove('hide'); $('#lerr').textContent = 'Could not reach the server: '+e.message; } }
+}
+$('#lbtn').onclick = async () => {
+  $('#lerr').textContent = '';
+  AUTH = btoa(unescape(encodeURIComponent($('#lu').value + ':' + $('#lp').value)));
+  try { await load(); store.set('ow_auth', AUTH, $('#lr').checked); $('#lp').value = ''; $('#login').classList.add('hide'); $('#app').classList.remove('hide'); }
+  catch(e){ AUTH = null; $('#lerr').textContent = e.auth ? 'Wrong username or password.' : 'Could not reach the server.'; }
+};
+$('#lp').onkeydown = e => { if (e.key === 'Enter') $('#lbtn').click(); };
+setInterval(() => { if (AUTH && !DIRTY && document.visibilityState === 'visible') load().catch(()=>{}); }, 30000);
+start();
+</script>
+</body>
+</html>
