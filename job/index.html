@@ -60,6 +60,23 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
 .tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:10px 16px;cursor:pointer;font-weight:600;white-space:nowrap}
 .tab:hover{color:var(--txt)}.tab.on{color:var(--txt);border-bottom-color:var(--gold)}
 .tab small{color:var(--gold2);font-weight:500;margin-left:4px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:18px}
+.pcard{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative;min-height:190px;display:flex;flex-direction:column}
+.pcard h3{margin:0 0 4px;font-size:17px;font-weight:600;padding-right:34px}.pcard .acts{margin-top:auto;display:flex;gap:8px;align-items:center}
+.pnew{align-items:center;justify-content:center;text-align:center;cursor:pointer;border-style:dashed}.pnew:hover{border-color:var(--gold)}
+.pnew .plus{width:52px;height:52px;border-radius:99px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--gold);margin-bottom:10px}
+.dots{position:absolute;top:14px;right:12px;background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;padding:2px 8px;border-radius:8px;line-height:1}.dots:hover{background:var(--bg3);color:var(--txt)}
+.menu{position:absolute;top:44px;right:12px;background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:5;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}.menu button:hover{background:var(--bg2)}.menu .bad{color:var(--bad)}
+.pill.on{background:rgba(201,168,106,.15);color:var(--gold2)}
+.sec{background:var(--bg2);border:1px solid var(--line);border-radius:16px;margin-bottom:14px}
+.sec>summary{list-style:none;cursor:pointer;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;font-family:var(--serif);font-size:21px}
+.sec>summary::after{content:'+';color:var(--gold);font-family:var(--sans)}.sec[open]>summary::after{content:'–'}
+.sec>summary .ok{color:var(--ok);font-size:14px;margin-left:8px;font-family:var(--sans)}
+.sec .body{padding:0 20px 18px;border-top:1px solid var(--line);padding-top:16px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}@media(max-width:700px){.fg{grid-template-columns:1fr}}
+.item{background:var(--bg3);border-radius:12px;padding:14px;margin-bottom:10px}.item .fg{gap:4px 12px}
+.irow{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}.irow .field{flex:1;margin:0}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.toolbar input[type=text]{flex:2;min-width:200px}.toolbar select{flex:0 0 170px}
 .prog{height:8px;background:var(--bg3);border-radius:99px;overflow:hidden;margin:8px 0 4px}.prog div{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .pv{background:var(--bg3);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mut);margin-top:6px;white-space:pre-wrap}
@@ -172,39 +189,19 @@ details.add summary{cursor:pointer;font-weight:600;list-style:none}details.add s
   </div>
   </section>
 
-  <section data-tab="profile" data-set>
-  <div class="card">
-    <h2>Profile</h2>
-    <div class="prog"><div id="p_bar" style="width:0"></div></div>
-    <p class="muted" id="p_pct" style="margin:0"></p>
+  <section data-tab="profile">
+  <div id="pf_list">
+    <h2>My profiles</h2>
+    <p class="muted" style="margin-top:-6px">The worker fills every application with the profile marked <span class="pill on" style="margin:0">Used by worker</span>. Keep a few for different pitches and switch with the ⋯ menu.</p>
+    <div class="pgrid" id="pf_grid"></div>
   </div>
-  <div class="card">
-    <h2>Applicant details</h2>
-    <p class="muted" style="margin-top:-6px">What the worker types into each application form. Replies to the pitch come back here, so use the business email and Google Voice number.</p>
-    <div class="row">
-      <div class="field"><label>First name</label><input id="a_first" type="text" autocomplete="off"></div>
-      <div class="field"><label>Last name</label><input id="a_last" type="text" autocomplete="off"></div>
-    </div>
-    <div class="row">
-      <div class="field"><label>Email</label><input id="a_email" type="text" autocomplete="off" placeholder="emmanuel@onewebonline.com"></div>
-      <div class="field"><label>Phone</label><input id="a_phone" type="text" autocomplete="off" placeholder="(555) 555-5555"></div>
-    </div>
-    <div class="field"><label>Resume upload (PDF)</label>
-      <p class="muted" style="margin:0 0 8px">Uploaded wherever a form asks for a resume. Use a one-page pitch PDF, not a real resume. Saves right away, no need to hit Save settings.</p>
-      <div class="row" style="align-items:center">
-        <span id="r_info" class="muted" style="flex:1;min-width:180px">No PDF uploaded</span>
-        <input id="r_file" type="file" accept="application/pdf" class="hide">
-        <button id="r_pick" class="btn btn-sm btn-line">Upload PDF</button>
-        <span id="r_delwrap"></span>
-      </div>
-    </div>
-    <p class="muted" id="a_note" style="margin:0"></p>
-  </div>
-
+  <div id="pf_edit" class="hide"></div>
+  <div data-set id="pf_pitches">
   <div class="card">
     <h2>Pitch templates</h2>
     <p class="muted" style="margin-top:-6px">The message pasted into each application, by pitch type. Use <code>{company}</code>, <code>{title}</code> and <code>{city}</code>. Anything in [square brackets] is dropped when a field in it is empty, e.g. <code>[ in {city}]</code>. Leave a box empty to use the default shown in it. Applies to newly scraped jobs.</p>
     <div id="pitches"></div>
+  </div>
   </div>
   </section>
 
@@ -338,7 +335,6 @@ function readForm(){
   f.excludeWords = $('#f_excl').value;
   f.levels = ['entry','mid','senior'].filter(k => $('#lv_'+k).checked);
   DRAFT.pitches = {}; Object.keys(PITCH_DEFAULTS).forEach(k => { const el = $('#pt_'+k); const v = el ? el.value.trim() : ''; if (v) DRAFT.pitches[k] = v; });
-  DRAFT.applicant = { firstName: $('#a_first').value.trim(), lastName: $('#a_last').value.trim(), email: $('#a_email').value.trim(), phone: $('#a_phone').value.trim() };
 }
 
 function renderMix(){
@@ -372,11 +368,9 @@ function renderSettings(){
   const PN = { receptionist:'Receptionist', web_design:'Web design', seo:'SEO', custom:'General' };
   $('#pitches').innerHTML = Object.keys(PITCH_DEFAULTS).map(k => `<div class="field"><label>${PN[k]}</label><textarea id="pt_${k}" style="min-height:90px" placeholder="${esc(PITCH_DEFAULTS[k])}">${esc((s.pitches||{})[k]||'')}</textarea><div class="pv" id="pv_${k}"></div></div>`).join('');
   renderPitchPreviews();
-  const a = s.applicant || {};
-  $('#a_first').value = a.firstName || ''; $('#a_last').value = a.lastName || ''; $('#a_email').value = a.email || ''; $('#a_phone').value = a.phone || '';
   const cap = Number(s.dailyCap)||120;
   $('#costnote').textContent = `About ${cap} postings a day, roughly $${(cap*30*0.0008).toFixed(2)}–$${(cap*30*0.0015+3).toFixed(2)} a month in Apify credits.`;
-  document.querySelectorAll('#app [data-set] input, #app [data-set] select, #app [data-set] textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat' && el.id !== 'r_file') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); if (el.id.startsWith('a_')) renderApplicantNote(); if (el.id.startsWith('pt_')) renderPitchPreviews(); }; });
+  document.querySelectorAll('#app [data-set] input, #app [data-set] select, #app [data-set] textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat' && el.id !== 'r_file') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); if (el.id.startsWith('pt_')) renderPitchPreviews(); }; });
   renderMix();
 }
 
@@ -415,50 +409,153 @@ function renderJobs(){
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const r = rows.find(x => String(x.id) === b.dataset.copy); try { await navigator.clipboard.writeText(r.pitch); b.textContent = 'Copied'; } catch(e) { b.textContent = 'Copy failed'; } });
 }
 
-function renderApplicantNote(){
-  const a = (DRAFT && DRAFT.applicant) || {}, miss = [];
-  if (!a.firstName) miss.push('first name'); if (!a.lastName) miss.push('last name');
-  if (!a.email) miss.push('email'); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) miss.push('a valid email');
-  if (!a.phone) miss.push('phone'); if (!(STATE && STATE.resume)) miss.push('resume PDF');
-  $('#a_note').textContent = miss.length ? 'Missing: ' + miss.join(', ') + '. The worker leaves those blank.' : 'All set. The worker will use these on every application.';
-  const total = 5, done = total - miss.length, pct = Math.round(done / total * 100);
-  $('#p_bar').style.width = pct + '%';
-  $('#p_pct').textContent = 'Profile ' + pct + '% complete' + (miss.length ? ' · missing ' + miss.join(', ') : ' · ready');
-  $('#t_p').textContent = miss.length ? pct + '%' : '';
+
+// ================= Profiles =================
+const PF_PERSONAL = [['firstName','First name'],['lastName','Last name'],['gender','Gender',['Male','Female','Non-binary','Prefer not to say']],['email','Email'],['phone','Phone'],['address','Street address'],['city','City'],['state','State'],['zip','Zip code'],['country','Country'],['citizenship','Citizenship']];
+const PF_PREFS = [['linkedin','LinkedIn'],['twitter','Twitter / X'],['github','GitHub'],['portfolio','Portfolio / website'],['otherUrl','Other URL'],['currentSalary','Current salary'],['expectedSalary','Expected salary'],['noticePeriod','Notice period'],['totalExperience','Total experience (years)'],['highestEducation','Highest education',['High school','Associate degree','Bachelor\'s degree','Master\'s degree','Doctorate','Other']],['expectedJoiningDate','Earliest start date'],['companiesToExclude','Companies to exclude'],['willingToRelocate','Willing to relocate',['Yes','No']],['drivingLicense','Driver\'s license',['Yes','No']],['visaRequirement','Work authorization',['Have work permit','Need sponsorship']],['authorizedCountries','Authorized to work in'],['veteranStatus','Veteran status',['I am not a protected veteran','I am a protected veteran','Decline to self-identify']],['disability','Disability',['No','Yes','Decline to self-identify']],['raceEthnicity','Race / ethnicity',['Decline to self-identify','Hispanic or Latino','White','Black or African American','Asian','American Indian or Alaska Native','Native Hawaiian or Other Pacific Islander','Two or more races']],['securityClearance','Security clearance',['None','Confidential','Secret','Top secret']]];
+const PF_LISTS = {
+  experience: { label:'Work experience', add:'Add experience', fields:[['title','Job title'],['company','Company'],['location','Location'],['start','Start (YYYY-MM)'],['end','End (YYYY-MM or Present)'],['description','Description','area']] },
+  education: { label:'Education', add:'Add education', fields:[['school','School'],['degree','Degree'],['field','Field of study'],['location','Location'],['start','Start (YYYY-MM)'],['end','End (YYYY-MM)'],['gpa','GPA']] },
+  skills: { label:'Skills', add:'Add skill', row:true, fields:[['name','Skill'],['years','Years']] },
+  languages: { label:'Languages', add:'Add language', row:true, fields:[['name','Language'],['level','Level']] },
+  achievements: { label:'Achievements', add:'Add achievement', row:true, fields:[['text','Achievement']] },
+  certifications: { label:'Certifications', add:'Add certification', row:true, fields:[['name','Certification'],['issuer','Issuer'],['date','Date']] },
+};
+let PF = null, PF_DIRTY = false, PF_MENU = null, PF_DEL = null, PF_LEAVE = false;
+const blankData = () => ({ personal:{}, prefs:{}, experience:[], education:[], skills:[], languages:[], achievements:[], certifications:[], context:'' });
+function pfChecks(p){
+  const d = p.data || blankData(), per = d.personal || {}, pr = d.prefs || {};
+  return [['name', per.firstName && per.lastName], ['email', per.email], ['phone', per.phone], ['address', per.address && per.city && per.state && per.zip],
+    ['resume PDF', p.resume], ['work experience', (d.experience||[]).length], ['education', (d.education||[]).length], ['skills', (d.skills||[]).length],
+    ['work authorization', pr.visaRequirement || pr.authorizedCountries], ['a link (LinkedIn or website)', pr.linkedin || pr.portfolio || pr.otherUrl]];
 }
+const pfPct = p => { const c = pfChecks(p); return Math.round(c.filter(x => x[1]).length / c.length * 100); };
+const fmtDate = t => t ? new Date(t).toLocaleDateString() : '—';
+
+function renderProfiles(){
+  const list = STATE.profiles || [];
+  const act = list.find(p => p.active);
+  $('#t_p').textContent = act && pfPct(act) < 100 ? pfPct(act) + '%' : '';
+  if (PF) return; // editor open: leave it alone
+  $('#pf_grid').innerHTML = list.map(p => { const pc = pfPct(p); return `<div class="pcard" data-pid="${esc(p.id)}">
+      <h3>${esc(p.name)}</h3>
+      <button class="dots" data-menu="${esc(p.id)}" aria-label="More actions">⋯</button>
+      ${PF_MENU === p.id ? `<div class="menu">${p.active ? '' : `<button data-act="use" data-id="${esc(p.id)}">Use for worker</button>`}<button data-act="dup" data-id="${esc(p.id)}">Duplicate</button>${PF_DEL === p.id ? `<button class="bad" data-act="delyes" data-id="${esc(p.id)}">Confirm delete</button>` : `<button class="bad" data-act="del" data-id="${esc(p.id)}">Delete</button>`}</div>` : ''}
+      <div class="muted">Last modified: ${esc(fmtDate(p.updatedAt))}</div>
+      ${p.active ? '<div style="margin-top:8px"><span class="pill on" style="margin:0">Used by worker</span></div>' : ''}
+      <div class="prog" style="margin-top:14px"><div style="width:${pc}%"></div></div><div class="muted">${pc}% complete</div>
+      <div class="acts" style="margin-top:14px"><button class="btn btn-gold btn-sm" data-edit="${esc(p.id)}">Edit</button></div>
+    </div>`; }).join('') + `<div class="pcard pnew" id="pf_new"><div class="plus">+</div><b>Create new profile</b><div class="muted">Start from scratch</div></div>`;
+  document.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); PF_MENU = PF_MENU === b.dataset.menu ? null : b.dataset.menu; PF_DEL = null; renderProfiles(); });
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = async e => {
+    e.stopPropagation(); const id = b.dataset.id, act = b.dataset.act;
+    if (act === 'del') { PF_DEL = id; renderProfiles(); return; }
+    b.textContent = '…'; b.disabled = true;
+    try {
+      const x = await call(act === 'use' ? { op:'profile_activate', id } : act === 'dup' ? { op:'profile_duplicate', id } : { op:'profile_delete', id });
+      if (!x.ok) throw new Error(x.error || 'error');
+      PF_MENU = null; PF_DEL = null; await load();
+    } catch(err){ b.textContent = 'Could not: ' + err.message; }
+  });
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProfile(list.find(p => p.id === b.dataset.edit)));
+  $('#pf_new').onclick = () => openProfile({ id:null, name:'', data: blankData(), resume:null, active:false });
+}
+document.addEventListener('click', () => { if (PF_MENU && STATE) { PF_MENU = null; PF_DEL = null; renderProfiles(); } });
+
+function openProfile(p){
+  PF = JSON.parse(JSON.stringify(p)); PF.data = Object.assign(blankData(), PF.data || {});
+  ['personal','prefs'].forEach(k => PF.data[k] = PF.data[k] || {});
+  PF_DIRTY = false; PF_LEAVE = false;
+  $('#pf_list').classList.add('hide'); $('#pf_pitches').classList.add('hide'); $('#pf_edit').classList.remove('hide');
+  drawEditor(); window.scrollTo(0, 0); showTab('profile');
+}
+function closeProfile(){ PF = null; PF_DIRTY = false; $('#pf_edit').classList.add('hide'); $('#pf_edit').innerHTML = ''; $('#pf_list').classList.remove('hide'); $('#pf_pitches').classList.remove('hide'); renderProfiles(); showTab('profile'); }
+function pfMark(){ PF_DIRTY = true; PF_LEAVE = false; $('#pf_state').textContent = 'Unsaved changes'; $('#pf_back').textContent = '← Back to profiles'; pfTop(); }
+function pfTop(){
+  const pc = pfPct(PF), miss = pfChecks(PF).filter(x => !x[1]).map(x => x[0]);
+  $('#pf_bar').style.width = pc + '%';
+  $('#pf_pct').textContent = 'Profile completion: ' + pc + '%' + (miss.length ? ' · missing ' + miss.join(', ') : '');
+  const per = PF.data.personal; const ok = per.firstName && per.lastName && per.email && per.phone;
+  const t = document.querySelector('#sec_personal .ok'); if (t) t.textContent = ok ? '✓' : '';
+}
+const fieldHtml = (sec, k, label, opts, val) => opts
+  ? `<div class="field"><label>${esc(label)}</label><select data-sec="${sec}" data-key="${k}"><option value="">Not specified</option>${opts.map(o => `<option ${val===o?'selected':''}>${esc(o)}</option>`).join('')}${val && !opts.includes(val) ? `<option selected>${esc(val)}</option>` : ''}</select></div>`
+  : `<div class="field"><label>${esc(label)}</label><input type="text" data-sec="${sec}" data-key="${k}" value="${esc(val||'')}"></div>`;
+function drawEditor(){
+  const d = PF.data, open = id => (PF._open || {})[id] !== false ? 'open' : '';
+  const listHtml = (sec) => { const L = PF_LISTS[sec], items = d[sec] || [];
+    const body = items.map((it, i) => L.row
+      ? `<div class="irow">${L.fields.map(([k,l]) => `<div class="field"><label>${esc(l)}</label><input type="text" data-list="${sec}" data-i="${i}" data-key="${k}" value="${esc(it[k]||'')}"></div>`).join('')}<button class="btn btn-sm btn-line" data-rm="${sec}" data-i="${i}">Remove</button></div>`
+      : `<div class="item"><div class="fg">${L.fields.map(([k,l,t]) => t === 'area' ? `<div class="field" style="grid-column:1/-1"><label>${esc(l)}</label><textarea data-list="${sec}" data-i="${i}" data-key="${k}" style="min-height:100px">${esc(it[k]||'')}</textarea></div>` : `<div class="field"><label>${esc(l)}</label><input type="text" data-list="${sec}" data-i="${i}" data-key="${k}" value="${esc(it[k]||'')}"></div>`).join('')}</div><button class="btn btn-sm btn-line" data-rm="${sec}" data-i="${i}">Remove</button></div>`).join('');
+    return `<details class="sec" id="sec_${sec}" ${open(sec)}><summary>${esc(L.label)} <span class="muted" style="font-family:var(--sans);font-size:13px;margin-left:auto;margin-right:12px">${items.length || ''}</span></summary><div class="body">${body || `<p class="muted" style="margin-top:0">No ${esc(L.label.toLowerCase())} added yet.</p>`}<button class="btn btn-sm btn-line" data-addl="${sec}">+ ${esc(L.add)}</button></div></details>`; };
+  const r = PF.resume;
+  $('#pf_edit').innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><button class="btn btn-line btn-sm" id="pf_back">← Back to profiles</button><button class="btn btn-line btn-sm" id="pf_all">${Object.values(PF._open||{}).some(v => v === false) ? 'Expand all' : 'Collapse all'}</button></div>
+    <div class="card">
+      <h2 style="margin-bottom:2px">Profile overview</h2>
+      <div class="row" style="align-items:flex-end;margin-top:10px"><div class="field" style="max-width:340px"><label>Profile name</label><input type="text" id="pf_name" value="${esc(PF.name)}" placeholder="e.g. AI REP"></div>
+        <div style="margin-bottom:14px">${PF.active ? '<span class="pill on" style="margin:0">Used by worker</span>' : ''}</div></div>
+      <div class="prog"><div id="pf_bar"></div></div><p class="muted" id="pf_pct" style="margin:0 0 14px"></p>
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <span class="muted" id="pf_rinfo">${r ? `Resume PDF: <b style="color:var(--txt)">${esc(r.name)}</b> · ${Math.max(1, Math.round((r.size||0)/1024))} KB` : 'No resume PDF yet. Use a one-page pitch PDF, not a real resume.'}</span>
+        <span class="row" style="gap:8px">${r ? '<button class="btn btn-sm btn-line" id="pf_rdl">Download</button><button class="btn btn-sm btn-line" id="pf_rdel">Remove</button>' : ''}<button class="btn btn-sm ${r ? 'btn-line' : 'btn-gold'}" id="pf_rup">${r ? 'Replace PDF' : 'Upload PDF'}</button><input type="file" id="pf_rfile" accept="application/pdf" class="hide"></span>
+      </div>
+    </div>
+    <details class="sec" id="sec_personal" ${open('personal')}><summary>Personal information <span class="ok"></span></summary><div class="body"><div class="fg">${PF_PERSONAL.map(([k,l,o]) => fieldHtml('personal', k, l, o, d.personal[k])).join('')}</div></div></details>
+    <details class="sec" id="sec_prefs" ${open('prefs')}><summary>Job preferences</summary><div class="body"><div class="fg">${PF_PREFS.map(([k,l,o]) => fieldHtml('prefs', k, l, o, d.prefs[k])).join('')}</div><p class="muted" style="margin:4px 0 0">Veteran, disability and race questions are optional and only used when a form asks.</p></div></details>
+    ${['experience','education','skills','languages','achievements','certifications'].map(listHtml).join('')}
+    <details class="sec" id="sec_context" ${open('context')}><summary>Additional context</summary><div class="body"><textarea id="pf_ctx" style="min-height:110px" placeholder="Anything else a form might ask about">${esc(d.context||'')}</textarea></div></details>
+    <div class="savebar"><span id="pf_state"></span><button class="btn btn-line" id="pf_cancel">Cancel</button><button class="btn btn-gold" id="pf_save">${PF.id ? 'Save profile' : 'Create profile'}</button></div>`;
+  pfTop(); if (PF_DIRTY) $('#pf_state').textContent = 'Unsaved changes';
+  const ed = $('#pf_edit');
+  ed.querySelectorAll('details.sec').forEach(x => x.ontoggle = () => { PF._open = PF._open || {}; PF._open[x.id.slice(4)] = x.open; });
+  ed.querySelectorAll('[data-sec]').forEach(el => el.oninput = el.onchange = () => { PF.data[el.dataset.sec][el.dataset.key] = el.value; pfMark(); });
+  ed.querySelectorAll('[data-list]').forEach(el => el.oninput = () => { PF.data[el.dataset.list][+el.dataset.i][el.dataset.key] = el.value; pfMark(); });
+  ed.querySelectorAll('[data-addl]').forEach(b => b.onclick = () => { const sec = b.dataset.addl; PF.data[sec].push({}); PF._open = Object.assign(PF._open||{}, { [sec]: true }); pfMark(); drawEditor(); const f = ed.querySelector(`[data-list="${sec}"][data-i="${PF.data[sec].length-1}"]`); if (f) f.focus(); });
+  ed.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { PF.data[b.dataset.rm].splice(+b.dataset.i, 1); pfMark(); drawEditor(); });
+  $('#pf_name').oninput = () => { PF.name = $('#pf_name').value; pfMark(); };
+  $('#pf_ctx').oninput = () => { PF.data.context = $('#pf_ctx').value; pfMark(); };
+  $('#pf_all').onclick = () => { const collapse = $('#pf_all').textContent === 'Collapse all'; PF._open = {}; ['personal','prefs','experience','education','skills','languages','achievements','certifications','context'].forEach(k => PF._open[k] = !collapse); drawEditor(); };
+  const leave = () => { if (PF_DIRTY && !PF_LEAVE) { PF_LEAVE = true; $('#pf_back').textContent = 'Discard changes? Click again'; $('#pf_state').textContent = 'You have unsaved changes'; return; } closeProfile(); };
+  $('#pf_back').onclick = leave; $('#pf_cancel').onclick = leave;
+  $('#pf_save').onclick = async () => {
+    const btn = $('#pf_save'); btn.disabled = true; $('#pf_state').textContent = 'Saving…';
+    try {
+      const data = JSON.parse(JSON.stringify(PF.data));
+      const x = await call({ op:'profile_save', profile:{ id: PF.id, name: (PF.name||'').trim() || 'Untitled profile', data } });
+      if (!x.ok) throw new Error(x.error || 'error');
+      const keepOpen = PF._open; PF = Object.assign(x.profile, { _open: keepOpen }); PF.data = Object.assign(blankData(), PF.data); PF_DIRTY = false;
+      await load(); drawEditor(); $('#pf_state').textContent = 'Saved';
+    } catch(e){ $('#pf_state').textContent = e.auth ? 'Signed out' : 'Could not save: ' + e.message; }
+    btn.disabled = false;
+  };
+  $('#pf_rup').onclick = () => { if (!PF.id) { $('#pf_rinfo').textContent = 'Create the profile first, then upload the PDF.'; return; } $('#pf_rfile').click(); };
+  $('#pf_rfile').onchange = async () => {
+    const f = $('#pf_rfile').files[0]; $('#pf_rfile').value = ''; if (!f) return;
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { $('#pf_rinfo').textContent = 'That is not a PDF.'; return; }
+    if (f.size > 2*1024*1024) { $('#pf_rinfo').textContent = 'PDF is over 2 MB. Make it smaller.'; return; }
+    $('#pf_rinfo').textContent = 'Uploading ' + f.name + '…';
+    try {
+      const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => no(new Error('read failed')); fr.readAsDataURL(f); });
+      const x = await call({ op:'resume_put', profileId: PF.id, name: f.name, size: f.size, data }); if (!x.ok) throw new Error(x.error || 'error');
+      PF.resume = x.resume; await load(); drawEditor();
+    } catch(e){ $('#pf_rinfo').textContent = 'Upload failed: ' + e.message; }
+  };
+  if ($('#pf_rdel')) $('#pf_rdel').onclick = async () => {
+    if ($('#pf_rdel').textContent !== 'Confirm remove') { $('#pf_rdel').textContent = 'Confirm remove'; $('#pf_rdel').classList.add('btn-bad'); return; }
+    try { const x = await call({ op:'resume_delete', profileId: PF.id }); if (!x.ok) throw new Error(x.error||'error'); PF.resume = null; await load(); drawEditor(); } catch(e){ $('#pf_rinfo').textContent = 'Could not remove: ' + e.message; }
+  };
+  if ($('#pf_rdl')) $('#pf_rdl').onclick = async () => {
+    try { const x = await call({ op:'resume_get', profileId: PF.id }); if (!x.ok) throw new Error(x.error||'error');
+      const bin = atob(x.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type:'application/pdf' })); a.download = x.name || 'resume.pdf'; a.click();
+    } catch(e){ $('#pf_rinfo').textContent = 'Could not download: ' + e.message; }
+  };
+}
+
 function renderPitchPreviews(){
   Object.keys(PITCH_DEFAULTS).forEach(k => { const el = $('#pv_'+k); if (el) el.textContent = 'Preview: ' + fillPitch(tplFor(k), 'Sunrise Dental', 'receptionist', 'Austin'); });
 }
-function renderResume(){
-  const r = STATE && STATE.resume, w = $('#r_delwrap');
-  if (r && r.name) {
-    $('#r_info').innerHTML = `<b style="color:var(--txt)">${esc(r.name)}</b> · ${Math.max(1, Math.round((r.size||0)/1024))} KB · uploaded ${esc(ago(r.uploadedAt))}`;
-    $('#r_pick').textContent = 'Replace PDF';
-    w.innerHTML = '<button class="btn btn-sm btn-line" id="r_del">Remove</button>';
-    $('#r_del').onclick = () => {
-      w.innerHTML = '<button class="btn btn-sm btn-bad" id="r_yes">Confirm remove</button> <button class="btn btn-sm btn-line" id="r_no">Cancel</button>';
-      $('#r_no').onclick = renderResume;
-      $('#r_yes').onclick = async () => { $('#r_info').textContent = 'Removing…'; try { const x = await call({ op:'resume_delete' }); if (!x.ok) throw new Error(x.error||'error'); await load(); } catch(e){ $('#r_info').textContent = 'Could not remove: '+e.message; } };
-    };
-  } else {
-    $('#r_info').textContent = 'No PDF uploaded'; $('#r_pick').textContent = 'Upload PDF'; w.innerHTML = '';
-  }
-  renderApplicantNote();
-}
-$('#r_pick').onclick = () => $('#r_file').click();
-$('#r_file').onchange = async () => {
-  const f = $('#r_file').files[0]; $('#r_file').value = '';
-  if (!f) return;
-  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { $('#r_info').textContent = 'That is not a PDF.'; return; }
-  if (f.size > 2*1024*1024) { $('#r_info').textContent = 'PDF is over 2 MB. Make it smaller.'; return; }
-  $('#r_info').textContent = 'Uploading ' + f.name + '…';
-  try {
-    const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => no(new Error('read failed')); fr.readAsDataURL(f); });
-    const x = await call({ op:'resume_put', name: f.name, size: f.size, data });
-    if (!x.ok) throw new Error(x.error||'error');
-    await load();
-  } catch(e){ $('#r_info').textContent = e.auth ? 'Signed out' : 'Upload failed: '+e.message; }
-};
 
 function editing(){ const a = document.activeElement; return !!(a && a.closest && a.closest('#app [data-set]') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); }
 function renderAnalytics(){
@@ -491,11 +588,11 @@ function showTab(t){
   TAB = ['queue','search','profile','analytics','worker'].includes(t) ? t : 'queue';
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
   document.querySelectorAll('section[data-tab]').forEach(x => x.classList.toggle('hide', x.dataset.tab !== TAB));
-  $('#savebar').classList.toggle('hide', !(TAB === 'search' || TAB === 'profile' || DIRTY));
+  $('#savebar').classList.toggle('hide', !(TAB === 'search' || (TAB === 'profile' && !PF) || DIRTY));
   try { history.replaceState(null, '', '#'+TAB); } catch(e) {}
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
-function render(){ renderKpis(); if (!DIRTY && !editing()) renderSettings(); renderResume(); renderJobs(); renderAnalytics(); renderWorkers(); $('#ep').textContent = API; showTab(TAB); }
+function render(){ renderKpis(); if (!DIRTY && !editing()) renderSettings(); renderProfiles(); renderJobs(); renderAnalytics(); renderWorkers(); $('#ep').textContent = API; showTab(TAB); }
 
 // queue toolbar
 $('#q_search').oninput = () => { Q = $('#q_search').value.trim(); renderJobs(); };
@@ -542,8 +639,6 @@ $('#save').onclick = async () => {
     const got = r.settings || {}, miss = [];
     const tk = t => (t||[]).map(x => x.title.toLowerCase()+':'+Math.round(x.pct*10)).join('|');
     if (tk(got.titles) !== tk(sent.titles)) miss.push('title mix');
-    const ga = got.applicant || {}, sa = sent.applicant || {};
-    if (['firstName','lastName','email','phone'].some(k => (ga[k]||'') !== (sa[k]||''))) miss.push('applicant details');
     DIRTY = false; await load();
     $('#dirty').textContent = miss.length ? 'Saved, but the server did not keep: '+miss.join(', ') : 'Saved';
   }
@@ -564,7 +659,7 @@ $('#lbtn').onclick = async () => {
   catch(e){ AUTH = null; $('#lerr').textContent = e.auth ? 'Wrong username or password.' : 'Could not reach the server.'; }
 };
 $('#lp').onkeydown = e => { if (e.key === 'Enter') $('#lbtn').click(); };
-window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (DIRTY || PF_DIRTY) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(() => { if (AUTH && !DIRTY && document.visibilityState === 'visible') load().catch(()=>{}); }, 30000);
 start();
 </script>
