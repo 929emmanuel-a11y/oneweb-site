@@ -588,7 +588,7 @@ function showTab(t){
   TAB = ['queue','search','profile','analytics','worker'].includes(t) ? t : 'queue';
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
   document.querySelectorAll('section[data-tab]').forEach(x => x.classList.toggle('hide', x.dataset.tab !== TAB));
-  $('#savebar').classList.toggle('hide', !(TAB === 'search' || (TAB === 'profile' && !PF) || DIRTY));
+  $('#savebar').classList.toggle('hide', !(TAB === 'search' || (DIRTY && !(TAB === 'profile' && PF))));
   try { history.replaceState(null, '', '#'+TAB); } catch(e) {}
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
