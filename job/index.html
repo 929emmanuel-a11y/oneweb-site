@@ -428,7 +428,7 @@ const PF_LISTS = {
 let PF = null, PF_DIRTY = false, PF_MENU = null, PF_DEL = null, PF_LEAVE = false;
 const blankData = () => ({ personal:{}, prefs:{}, comms:{ phone:{}, email:{} }, experience:[], education:[], skills:[], languages:[], achievements:[], certifications:[], context:'' });
 const COMMS_DEF = {
-  phone: { number:'+1 929 379 9822', agentName:'Emma', voice:'ana', speed:'1.0', language:'English, switch to Spanish if the caller does', outboundWhen:'missed', outboundMax:'2', callStart:'09:00', callEnd:'18:00',
+  phone: { number:'+1 929 379 9822', agentName:'Emma', voice:'clara', speed:'1.0', language:'English, switch to Spanish if the caller does', outboundWhen:'missed', outboundMax:'2', callStart:'09:00', callEnd:'18:00',
     inboundGreeting:"Hi, thanks for calling. This is Emma, how can I help?",
     personality:'Calm, friendly and down to earth. Sounds like a real person at a small business, not a call center. Short sentences, no hype.',
     goal:'Find out who is calling and why. If they are a business owner who saw our application or message, book a quick 3-minute call to show them the AI receptionist.',
@@ -526,11 +526,11 @@ function commsHtml(openAttr){
   const sw = (k, l) => `<label class="sw"><input type="checkbox" data-cm="${tab}" data-key="${k}" ${c[k] === true ? 'checked' : ''}> ${esc(l)}</label>`;
   let body;
   if (tab === 'phone') body = `
-    <div class="note">The 929 number is bought but not connected to a voice agent in Telnyx yet. Until it is, calls to it fail with an error and texts don't arrive. These settings are saved and get used once it's connected.</div>
+    <div class="note">Calls to the 929 number now reach your voice engine. Once the engine update is live, the agent answers with these settings. Texting on this number isn't turned on yet.</div>
     ${sw('enabled', 'AI answers calls to this number')}
     <div class="fg">
       ${inp('number', 'Phone number')}${inp('agentName', 'Agent name')}
-      <div class="field"><label>Voice</label><input type="text" list="voices" data-cm="phone" data-key="voice" value="${esc(v('voice'))}" placeholder="ana"><datalist id="voices"><option value="ana">Ana (Emma's voice)</option><option value="celeste">Celeste</option><option value="vespera">Vespera</option><option value="ava">Ava</option></datalist></div>
+      ${sel('voice', 'Voice', [['clara','Clara (Fish Audio, Live 3)'],['ana',"Ana (Rime, Emma's voice)"],['celeste','Celeste (Rime)'],['vespera','Vespera (Rime)'],['ava','Ava (Rime)']])}
       ${sel('speed', 'Speaking speed', [['0.9','Slower'],['1.0','Normal'],['1.1','A bit faster']])}
       ${inp('language', 'Language')}${inp('inboundGreeting', 'How she answers the phone')}
       ${area('personality', 'Personality')}${area('goal', 'Goal of the conversation')}
@@ -539,7 +539,7 @@ function commsHtml(openAttr){
     <h3 style="font-size:15px;margin:10px 0 10px">Outbound follow-up calls</h3>
     ${sw('outboundEnabled', 'Let the AI call people back')}
     <div class="fg">
-      ${sel('outboundWhen', 'Call back when', [['missed','A call was missed or cut off'],['every','After every inbound call'],['asked','Only when they ask for a callback']])}
+      <div class="field"><label>Call back when (pick any)</label><div class="checks" style="flex-direction:column;gap:8px;padding-top:4px">${[['missed','A call was missed or cut off'],['every','After every inbound call'],['asked','They ask for a callback']].map(([val,lab]) => { const on = String(v('outboundWhen') || D.outboundWhen).split(',').includes(val); return `<label><input type="checkbox" data-ow="${val}" ${on ? 'checked' : ''}> ${esc(lab)}</label>`; }).join('')}</div></div>
       ${inp('outboundMax', 'Max follow-up calls per person')}${inp('callStart', 'Call only after (their time)')}${inp('callEnd', 'Call only before (their time)')}
       ${area('outbound', 'How to act on follow-up calls', 90)}
     </div>
@@ -594,6 +594,7 @@ function drawEditor(){
   const ed = $('#pf_edit');
   ed.querySelectorAll('details.sec').forEach(x => x.ontoggle = () => { PF._open = PF._open || {}; PF._open[x.id.slice(4)] = x.open; });
   ed.querySelectorAll('[data-ctab]').forEach(b => b.onclick = () => { PF._ctab = b.dataset.ctab; drawEditor(); });
+  ed.querySelectorAll('[data-ow]').forEach(el => el.onchange = () => { PF.data.comms.phone.outboundWhen = [...ed.querySelectorAll('[data-ow]')].filter(x => x.checked).map(x => x.dataset.ow).join(','); pfMark(); });
   ed.querySelectorAll('[data-cm]').forEach(el => el.oninput = el.onchange = () => { PF.data.comms[el.dataset.cm][el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value; pfMark(); });
   ed.querySelectorAll('[data-sec]').forEach(el => el.oninput = el.onchange = () => { PF.data[el.dataset.sec][el.dataset.key] = el.value; pfMark(); });
   ed.querySelectorAll('[data-list]').forEach(el => el.oninput = () => { PF.data[el.dataset.list][+el.dataset.i][el.dataset.key] = el.value; pfMark(); });
