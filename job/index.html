@@ -101,8 +101,13 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
         <div class="field"><label>Remote</label><select id="f_remote"><option value="any">Any</option><option value="onsite">On-site only</option><option value="remote">Remote only</option></select></div>
         <div class="field"><label>Missing pay</label><select id="f_unknown"><option value="keep">Keep postings with no pay</option><option value="drop">Drop them</option></select></div>
       </div>
-      <div class="field"><label>Company size (Glassdoor)</label>
+      <div class="field"><label>Experience level</label>
+        <div class="checks"><label><input id="lv_entry" type="checkbox"> Entry level</label><label><input id="lv_mid" type="checkbox"> Mid level</label><label><input id="lv_senior" type="checkbox"> Senior / professional</label></div>
+        <p class="muted" style="margin:6px 0 0">All three boards. Read from the job title and description (e.g. "senior", "entry level", "3+ years experience"). Postings that don't say are kept.</p>
+      </div>
+      <div class="field"><label>Company size (Glassdoor only)</label>
         <div class="checks" id="f_sizes"></div>
+        <p class="muted" style="margin:6px 0 0">Indeed and ZipRecruiter don't report company size. Glassdoor filters by one size at a time: tick more than one and it searches all sizes.</p>
       </div>
       <div class="field"><label>Skip companies or titles containing (comma separated)</label><textarea id="f_excl"></textarea></div>
     </div>
@@ -240,6 +245,7 @@ function readForm(){
   f.dropUnknownPay = $('#f_unknown').value === 'drop';
   f.companySizes = SIZES.map(s => s[0]).filter(k => $('#sz_'+k).checked);
   f.excludeWords = $('#f_excl').value;
+  f.levels = ['entry','mid','senior'].filter(k => $('#lv_'+k).checked);
   DRAFT.applicant = { firstName: $('#a_first').value.trim(), lastName: $('#a_last').value.trim(), email: $('#a_email').value.trim(), phone: $('#a_phone').value.trim() };
 }
 
@@ -270,6 +276,7 @@ function renderSettings(){
   $('#f_remote').value = f.remote || 'any'; $('#f_unknown').value = f.dropUnknownPay ? 'drop' : 'keep';
   $('#f_sizes').innerHTML = SIZES.map(([k,l]) => `<label><input id="sz_${k}" type="checkbox" ${ (f.companySizes||[]).includes(k) ? 'checked':''}> ${l}</label>`).join('');
   $('#f_excl').value = f.excludeWords || '';
+  ['entry','mid','senior'].forEach(k => $('#lv_'+k).checked = !Array.isArray(f.levels) || !f.levels.length || f.levels.includes(k));
   const a = s.applicant || {};
   $('#a_first').value = a.firstName || ''; $('#a_last').value = a.lastName || ''; $('#a_email').value = a.email || ''; $('#a_phone').value = a.phone || '';
   const cap = Number(s.dailyCap)||120;
