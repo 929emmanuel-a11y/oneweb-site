@@ -528,8 +528,9 @@ function commsHtml(openAttr){
   if (tab === 'phone') body = `
     <div class="note">Calls to the 929 number now reach your voice engine. Once the engine update is live, the agent answers with these settings. Texting on this number isn't turned on yet.</div>
     ${sw('enabled', 'AI answers calls to this number')}
+    <p class="muted" style="margin:-6px 0 14px">She speaks as ${esc([PF.data.personal.firstName, PF.data.personal.lastName].filter(Boolean).join(' ') || 'the person in Personal information')}, in the first person, not as an assistant for someone.</p>
     <div class="fg">
-      ${inp('number', 'Phone number')}${inp('agentName', 'Agent name')}
+      ${inp('number', 'Phone number')}${inp('agentName', 'Name (only if Personal info has none)')}
       ${sel('voice', 'Voice', [['clara','Clara (Fish Audio, Live 3)'],['ana',"Ana (Rime, Emma's voice)"],['celeste','Celeste (Rime)'],['vespera','Vespera (Rime)'],['ava','Ava (Rime)']])}
       ${sel('speed', 'Speaking speed', [['0.9','Slower'],['1.0','Normal'],['1.1','A bit faster']])}
       ${inp('language', 'Language')}${inp('inboundGreeting', 'How she answers the phone')}
