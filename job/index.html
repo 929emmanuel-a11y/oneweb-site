@@ -77,6 +77,10 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}@media(max-width:700px){.fg{grid-template-columns:1fr}}
 .item{background:var(--bg3);border-radius:12px;padding:14px;margin-bottom:10px}.item .fg{gap:4px 12px}
 .irow{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}.irow .field{flex:1;margin:0}
+.ctabs{display:flex;gap:6px;margin-bottom:16px}.ctabs button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:99px;padding:6px 16px;cursor:pointer;font-weight:600}.ctabs button.on{background:var(--gold);border-color:var(--gold);color:#0a0a0a}
+.note{border-left:3px solid var(--warn);background:rgba(224,164,88,.08);padding:10px 12px;border-radius:8px;font-size:13px;color:var(--txt);margin-bottom:16px}
+.note.good{border-color:var(--ok);background:rgba(123,196,127,.08)}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);text-transform:none;letter-spacing:0;margin:0 0 14px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.toolbar input[type=text]{flex:2;min-width:200px}.toolbar select{flex:0 0 170px}
 .prog{height:8px;background:var(--bg3);border-radius:99px;overflow:hidden;margin:8px 0 4px}.prog div{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .pv{background:var(--bg3);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mut);margin-top:6px;white-space:pre-wrap}
@@ -422,7 +426,21 @@ const PF_LISTS = {
   certifications: { label:'Certifications', add:'Add certification', row:true, fields:[['name','Certification'],['issuer','Issuer'],['date','Date']] },
 };
 let PF = null, PF_DIRTY = false, PF_MENU = null, PF_DEL = null, PF_LEAVE = false;
-const blankData = () => ({ personal:{}, prefs:{}, experience:[], education:[], skills:[], languages:[], achievements:[], certifications:[], context:'' });
+const blankData = () => ({ personal:{}, prefs:{}, comms:{ phone:{}, email:{} }, experience:[], education:[], skills:[], languages:[], achievements:[], certifications:[], context:'' });
+const COMMS_DEF = {
+  phone: { number:'+1 929 379 9822', agentName:'Emma', voice:'ana', speed:'1.0', language:'English, switch to Spanish if the caller does', outboundWhen:'missed', outboundMax:'2', callStart:'09:00', callEnd:'18:00',
+    inboundGreeting:"Hi, thanks for calling. This is Emma, how can I help?",
+    personality:'Calm, friendly and down to earth. Sounds like a real person at a small business, not a call center. Short sentences, no hype.',
+    goal:'Find out who is calling and why. If they are a business owner who saw our application or message, book a quick 3-minute call to show them the AI receptionist.',
+    inbound:'Answer warmly. If they are calling about a job application, explain we actually build AI receptionists for businesses like theirs and offer the 3-minute walkthrough. If it is anything else, take a message with their name and best number.',
+    outbound:"Only call people who called us first. Say who you are and that you're following up on their call. One try per day at most.",
+    boundaries:'Never pretend to be a job applicant or a human if asked directly. Never quote prices. Never argue. If they say stop or not interested, apologize and end the call, and never call them again.' },
+  email: { address:'', mode:'draft', tone:'Friendly', language:'Match the sender', delayMin:'30',
+    behavior:'Reply like a person, in a few short sentences. Answer their question first, then suggest the 3-minute call with two time options.',
+    goal:'Turn replies into a booked 3-minute call.',
+    signature:'Emmanuel\nOne Web',
+    boundaries:'Never send attachments or links you were not given. Never quote prices. Never reply to unsubscribe or stop requests except to confirm. Leave legal, billing or angry emails for me to answer.' },
+};
 function pfChecks(p){
   const d = p.data || blankData(), per = d.personal || {}, pr = d.prefs || {};
   return [['name', per.firstName && per.lastName], ['email', per.email], ['phone', per.phone], ['address', per.address && per.city && per.state && per.zip],
@@ -480,6 +498,9 @@ function applyFill(fill, mode){
 function openProfile(p){
   PF = JSON.parse(JSON.stringify(p)); PF.data = Object.assign(blankData(), PF.data || {});
   ['personal','prefs'].forEach(k => PF.data[k] = PF.data[k] || {});
+  PF.data.comms = PF.data.comms || {};
+  ['phone','email'].forEach(k => { const cur = PF.data.comms[k] || {}; const empty = !Object.keys(cur).some(x => cur[x] !== '' && cur[x] !== false && cur[x] != null);
+    PF.data.comms[k] = empty ? Object.assign({}, COMMS_DEF[k], { enabled:false }, k === 'email' ? { address: (PF.data.personal || {}).email || '' } : {}) : Object.assign({}, cur); });
   PF_DIRTY = false; PF_LEAVE = false;
   $('#pf_list').classList.add('hide'); $('#pf_pitches').classList.add('hide'); $('#pf_edit').classList.remove('hide');
   drawEditor(); window.scrollTo(0, 0); showTab('profile');
@@ -496,6 +517,47 @@ function pfTop(){
 const fieldHtml = (sec, k, label, opts, val) => opts
   ? `<div class="field"><label>${esc(label)}</label><select data-sec="${sec}" data-key="${k}"><option value="">Not specified</option>${opts.map(o => `<option ${val===o?'selected':''}>${esc(o)}</option>`).join('')}${val && !opts.includes(val) ? `<option selected>${esc(val)}</option>` : ''}</select></div>`
   : `<div class="field"><label>${esc(label)}</label><input type="text" data-sec="${sec}" data-key="${k}" value="${esc(val||'')}"></div>`;
+function commsHtml(openAttr){
+  const tab = PF._ctab || 'phone', c = PF.data.comms[tab] || {}, D = COMMS_DEF[tab];
+  const v = k => c[k] != null && c[k] !== '' ? c[k] : '';
+  const inp = (k, l, ph, extra) => `<div class="field"><label>${esc(l)}</label><input type="text" data-cm="${tab}" data-key="${k}" value="${esc(v(k))}" placeholder="${esc(ph != null ? ph : (D[k]||''))}" ${extra||''}></div>`;
+  const sel = (k, l, opts) => `<div class="field"><label>${esc(l)}</label><select data-cm="${tab}" data-key="${k}">${opts.map(([val,lab]) => `<option value="${esc(val)}" ${(v(k) || D[k] || '') === val ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select></div>`;
+  const area = (k, l, h) => `<div class="field" style="grid-column:1/-1"><label>${esc(l)}</label><textarea data-cm="${tab}" data-key="${k}" style="min-height:${h||80}px" placeholder="${esc(D[k]||'')}">${esc(v(k))}</textarea></div>`;
+  const sw = (k, l) => `<label class="sw"><input type="checkbox" data-cm="${tab}" data-key="${k}" ${c[k] === true ? 'checked' : ''}> ${esc(l)}</label>`;
+  let body;
+  if (tab === 'phone') body = `
+    <div class="note">The 929 number is bought but not connected to a voice agent in Telnyx yet. Until it is, calls to it fail with an error and texts don't arrive. These settings are saved and get used once it's connected.</div>
+    ${sw('enabled', 'AI answers calls to this number')}
+    <div class="fg">
+      ${inp('number', 'Phone number')}${inp('agentName', 'Agent name')}
+      <div class="field"><label>Voice</label><input type="text" list="voices" data-cm="phone" data-key="voice" value="${esc(v('voice'))}" placeholder="ana"><datalist id="voices"><option value="ana">Ana (Emma's voice)</option><option value="celeste">Celeste</option><option value="vespera">Vespera</option><option value="ava">Ava</option></datalist></div>
+      ${sel('speed', 'Speaking speed', [['0.9','Slower'],['1.0','Normal'],['1.1','A bit faster']])}
+      ${inp('language', 'Language')}${inp('inboundGreeting', 'How she answers the phone')}
+      ${area('personality', 'Personality')}${area('goal', 'Goal of the conversation')}
+      ${area('inbound', 'Inbound calls (when someone calls this number)', 100)}
+    </div>
+    <h3 style="font-size:15px;margin:10px 0 10px">Outbound follow-up calls</h3>
+    ${sw('outboundEnabled', 'Let the AI call people back')}
+    <div class="fg">
+      ${sel('outboundWhen', 'Call back when', [['missed','A call was missed or cut off'],['every','After every inbound call'],['asked','Only when they ask for a callback']])}
+      ${inp('outboundMax', 'Max follow-up calls per person')}${inp('callStart', 'Call only after (their time)')}${inp('callEnd', 'Call only before (their time)')}
+      ${area('outbound', 'How to act on follow-up calls', 90)}
+    </div>
+    ${area('boundaries', 'Boundaries (things she must never do)', 100)}`;
+  else body = `
+    <div class="note">No AI is reading or answering email for this profile yet. These settings are saved and get used once email is connected.</div>
+    ${sw('enabled', 'AI handles replies to this email')}
+    <div class="fg">
+      ${inp('address', 'Email address', PF.data.personal.email || 'you@gmail.com')}
+      ${sel('mode', 'When a reply comes in', [['draft','Write a draft for me to send'],['send','Send it automatically']])}
+      ${sel('tone', 'Tone', [['Friendly','Friendly'],['Professional','Professional'],['Casual','Casual']])}
+      ${inp('language', 'Language')}${inp('delayMin', 'Wait this many minutes before replying')}
+      ${area('behavior', 'How to reply', 90)}${area('goal', 'Goal of the email conversation')}${area('signature', 'Signature', 60)}
+      ${area('boundaries', 'Boundaries (things it must never do)', 100)}
+    </div>`;
+  return `<details class="sec" id="sec_comms" ${openAttr}><summary>Communications</summary><div class="body">
+    <div class="ctabs"><button data-ctab="phone" class="${tab==='phone'?'on':''}">Phone</button><button data-ctab="email" class="${tab==='email'?'on':''}">Email</button></div>${body}</div></details>`;
+}
 function drawEditor(){
   const d = PF.data, open = id => (PF._open || {})[id] !== false ? 'open' : '';
   const listHtml = (sec) => { const L = PF_LISTS[sec], items = d[sec] || [];
@@ -523,6 +585,7 @@ function drawEditor(){
       </div>
     </div>
     <details class="sec" id="sec_personal" ${open('personal')}><summary>Personal information <span class="ok"></span></summary><div class="body"><div class="fg">${PF_PERSONAL.map(([k,l,o]) => fieldHtml('personal', k, l, o, d.personal[k])).join('')}</div></div></details>
+    ${commsHtml(open('comms'))}
     <details class="sec" id="sec_prefs" ${open('prefs')}><summary>Job preferences</summary><div class="body"><div class="fg">${PF_PREFS.map(([k,l,o]) => fieldHtml('prefs', k, l, o, d.prefs[k])).join('')}</div><p class="muted" style="margin:4px 0 0">Veteran, disability and race questions are optional and only used when a form asks.</p></div></details>
     ${['experience','education','skills','languages','achievements','certifications'].map(listHtml).join('')}
     <details class="sec" id="sec_context" ${open('context')}><summary>Additional context</summary><div class="body"><textarea id="pf_ctx" style="min-height:110px" placeholder="Anything else a form might ask about">${esc(d.context||'')}</textarea></div></details>
@@ -530,13 +593,15 @@ function drawEditor(){
   pfTop(); if (PF_DIRTY) $('#pf_state').textContent = 'Unsaved changes';
   const ed = $('#pf_edit');
   ed.querySelectorAll('details.sec').forEach(x => x.ontoggle = () => { PF._open = PF._open || {}; PF._open[x.id.slice(4)] = x.open; });
+  ed.querySelectorAll('[data-ctab]').forEach(b => b.onclick = () => { PF._ctab = b.dataset.ctab; drawEditor(); });
+  ed.querySelectorAll('[data-cm]').forEach(el => el.oninput = el.onchange = () => { PF.data.comms[el.dataset.cm][el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value; pfMark(); });
   ed.querySelectorAll('[data-sec]').forEach(el => el.oninput = el.onchange = () => { PF.data[el.dataset.sec][el.dataset.key] = el.value; pfMark(); });
   ed.querySelectorAll('[data-list]').forEach(el => el.oninput = () => { PF.data[el.dataset.list][+el.dataset.i][el.dataset.key] = el.value; pfMark(); });
   ed.querySelectorAll('[data-addl]').forEach(b => b.onclick = () => { const sec = b.dataset.addl; PF.data[sec].push({}); PF._open = Object.assign(PF._open||{}, { [sec]: true }); pfMark(); drawEditor(); const f = ed.querySelector(`[data-list="${sec}"][data-i="${PF.data[sec].length-1}"]`); if (f) f.focus(); });
   ed.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { PF.data[b.dataset.rm].splice(+b.dataset.i, 1); pfMark(); drawEditor(); });
   $('#pf_name').oninput = () => { PF.name = $('#pf_name').value; pfMark(); };
   $('#pf_ctx').oninput = () => { PF.data.context = $('#pf_ctx').value; pfMark(); };
-  $('#pf_all').onclick = () => { const collapse = $('#pf_all').textContent === 'Collapse all'; PF._open = {}; ['personal','prefs','experience','education','skills','languages','achievements','certifications','context'].forEach(k => PF._open[k] = !collapse); drawEditor(); };
+  $('#pf_all').onclick = () => { const collapse = $('#pf_all').textContent === 'Collapse all'; PF._open = {}; ['personal','comms','prefs','experience','education','skills','languages','achievements','certifications','context'].forEach(k => PF._open[k] = !collapse); drawEditor(); };
   const leave = () => { if (PF_DIRTY && !PF_LEAVE) { PF_LEAVE = true; $('#pf_back').textContent = 'Discard changes? Click again'; $('#pf_state').textContent = 'You have unsaved changes'; return; } closeProfile(); };
   $('#pf_back').onclick = leave; $('#pf_cancel').onclick = leave;
   $('#pf_save').onclick = async () => {
