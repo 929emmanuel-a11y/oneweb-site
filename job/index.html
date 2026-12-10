@@ -56,6 +56,16 @@ textarea{min-height:70px;resize:vertical}
 #login{max-width:360px;margin:10vh auto}
 a.lnk{color:var(--gold2)}
 code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 22px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:10px 16px;cursor:pointer;font-weight:600;white-space:nowrap}
+.tab:hover{color:var(--txt)}.tab.on{color:var(--txt);border-bottom-color:var(--gold)}
+.tab small{color:var(--gold2);font-weight:500;margin-left:4px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.toolbar input[type=text]{flex:2;min-width:200px}.toolbar select{flex:0 0 170px}
+.prog{height:8px;background:var(--bg3);border-radius:99px;overflow:hidden;margin:8px 0 4px}.prog div{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.pv{background:var(--bg3);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mut);margin-top:6px;white-space:pre-wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{text-align:left;color:var(--mut);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid var(--line)}.tbl td{padding:8px;border-bottom:1px solid var(--line)}
+.days{display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:8px}.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--mut)}.days i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
+details.add summary{cursor:pointer;font-weight:600;list-style:none}details.add summary::before{content:'+ ';color:var(--gold)}details.add[open] summary::before{content:'– '}
 </style>
 </head>
 <body>
@@ -74,8 +84,44 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
   <h1>Job leads</h1>
   <p class="sub">Businesses hiring on Indeed, Glassdoor and ZipRecruiter, cleaned, deduplicated and queued with a drafted pitch. <span id="synced" class="muted"></span></p>
 
-  <div class="kpis" id="kpis"></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-tab="queue">Queue <small id="t_q"></small></button>
+    <button class="tab" data-tab="search">Search</button>
+    <button class="tab" data-tab="profile">Profile <small id="t_p"></small></button>
+    <button class="tab" data-tab="analytics">Analytics</button>
+    <button class="tab" data-tab="worker">Worker</button>
+  </nav>
 
+  <section data-tab="queue">
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <details class="add" id="addjob">
+      <summary>Add a job by link</summary>
+      <p class="muted">Paste any job posting. Greenhouse, Lever, Ashby and Rippling links are the best ones: open forms with no login or human check, so the worker can fill them.</p>
+      <div class="field"><label>Job link</label><input id="j_url" type="text" placeholder="https://jobs.lever.co/company/..."></div>
+      <div class="row">
+        <div class="field"><label>Company</label><input id="j_company" type="text"></div>
+        <div class="field"><label>Job title</label><input id="j_title" type="text" placeholder="receptionist"></div>
+        <div class="field"><label>City (optional)</label><input id="j_city" type="text"></div>
+        <div class="field"><label>Pitch</label><select id="j_cat"><option value="receptionist">Receptionist</option><option value="web_design">Web design</option><option value="seo">SEO</option><option value="custom">General</option></select></div>
+      </div>
+      <div class="field"><label>Pitch text (filled from your template, edit if you want)</label><textarea id="j_pitch" style="min-height:90px"></textarea></div>
+      <div class="row" style="align-items:center"><button id="j_add" class="btn btn-gold">Add to queue</button><span id="j_msg" class="muted"></span></div>
+    </details>
+  </div>
+  <div class="card">
+    <h2>Queue</h2>
+    <div class="toolbar">
+      <input id="q_search" type="text" placeholder="Search company, title or city">
+      <select id="q_board"><option value="">All boards</option></select>
+      <button id="q_csv" class="btn btn-sm btn-line">Export CSV</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="jobs"></div>
+  </div>
+  </section>
+
+  <section data-tab="search" data-set>
   <div class="g2">
     <div class="card">
       <h2>Daily run</h2>
@@ -114,6 +160,25 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
   </div>
 
   <div class="card">
+    <h2>Title mix</h2>
+    <p class="muted" style="margin-top:-6px">How the daily cap is split. Change one and the others adjust so the total stays 100%.</p>
+    <table class="mix"><tbody id="mix"></tbody></table>
+    <div class="total"><span id="mixnote"></span><span id="mixtotal"></span></div>
+    <div class="addrow">
+      <input id="newtitle" type="text" placeholder="Add a job title, e.g. customer service">
+      <select id="newcat"><option value="custom">Pitch: general</option><option value="receptionist">Pitch: receptionist</option><option value="web_design">Pitch: web design</option><option value="seo">Pitch: SEO</option></select>
+      <button id="addbtn" class="btn btn-line">Add title</button>
+    </div>
+  </div>
+  </section>
+
+  <section data-tab="profile" data-set>
+  <div class="card">
+    <h2>Profile</h2>
+    <div class="prog"><div id="p_bar" style="width:0"></div></div>
+    <p class="muted" id="p_pct" style="margin:0"></p>
+  </div>
+  <div class="card">
     <h2>Applicant details</h2>
     <p class="muted" style="margin-top:-6px">What the worker types into each application form. Replies to the pitch come back here, so use the business email and Google Voice number.</p>
     <div class="row">
@@ -137,38 +202,64 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
   </div>
 
   <div class="card">
-    <h2>Title mix</h2>
-    <p class="muted" style="margin-top:-6px">How the daily cap is split. Change one and the others adjust so the total stays 100%.</p>
-    <table class="mix"><tbody id="mix"></tbody></table>
-    <div class="total"><span id="mixnote"></span><span id="mixtotal"></span></div>
-    <div class="addrow">
-      <input id="newtitle" type="text" placeholder="Add a job title, e.g. customer service">
-      <select id="newcat"><option value="custom">Pitch: general</option><option value="receptionist">Pitch: receptionist</option><option value="web_design">Pitch: web design</option><option value="seo">Pitch: SEO</option></select>
-      <button id="addbtn" class="btn btn-line">Add title</button>
-    </div>
+    <h2>Pitch templates</h2>
+    <p class="muted" style="margin-top:-6px">The message pasted into each application, by pitch type. Use <code>{company}</code>, <code>{title}</code> and <code>{city}</code>. Anything in [square brackets] is dropped when a field in it is empty, e.g. <code>[ in {city}]</code>. Leave a box empty to use the default shown in it. Applies to newly scraped jobs.</p>
+    <div id="pitches"></div>
   </div>
+  </section>
 
-  <div class="savebar"><span id="dirty"></span><button id="discard" class="btn btn-line">Discard</button><button id="save" class="btn btn-gold">Save settings</button></div>
-
+  <section data-tab="analytics">
   <div class="card">
-    <h2>Queue</h2>
-    <div class="chips" id="chips"></div>
-    <div id="jobs"></div>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">Analytics</h2><div class="chips" id="a_range" style="margin:0"></div></div>
+    <div class="kpis" id="a_kpis" style="margin:12px 0"></div>
+    <h2 style="font-size:18px;margin-top:8px">Added per day</h2>
+    <div class="days" id="a_days"></div>
   </div>
+  <div class="g2">
+    <div class="card"><h2>By board</h2><table class="tbl" id="a_boards"></table></div>
+    <div class="card"><h2>Why jobs failed</h2><table class="tbl" id="a_fail"></table></div>
+  </div>
+  <div class="card"><h2>By pitch type</h2><table class="tbl" id="a_cats"></table></div>
+  </section>
 
+  <section data-tab="worker">
+  <div class="card">
+    <h2>Workers</h2>
+    <table class="tbl" id="w_list"></table>
+  </div>
   <div class="card">
     <h2>Worker endpoint</h2>
     <p class="muted">POST to <code id="ep"></code> with the same login (HTTP Basic). <br>
+    <code>{"op":"worker_profile"}</code> returns the applicant details and resume PDF from the Profile tab.<br>
     <code>{"op":"worker_next","worker":"my-worker"}</code> hands back the oldest queued job with its pitch and marks it processing.<br>
     <code>{"op":"worker_update","id":123,"status":"completed","note":"..."}</code> reports back (completed, failed, or queued to retry). A job stuck in processing for 30 minutes goes back in the queue.</p>
+    <p class="muted">On your PC: <code>cd %USERPROFILE%\oneweb-worker</code> then <code>node dryrun-once.js</code>.</p>
   </div>
+  </section>
+
+  <div class="savebar" id="savebar"><span id="dirty"></span><button id="discard" class="btn btn-line">Discard</button><button id="save" class="btn btn-gold">Save settings</button></div>
 </main>
 
 <script>
 const API = 'https://n8n-production-9be3db1c.up.railway.app/webhook/oneweb-jobs';
 const SIZES = [['1','1–200'],['2','201–500'],['3','501–1,000'],['4','1,001–5,000'],['5','5,001+']];
 const CATS = {receptionist:'receptionist', web_design:'web design', seo:'SEO', custom:'general'};
-let AUTH = null, STATE = null, DRAFT = null, DIRTY = false, FILTER = 'queued';
+let AUTH = null, STATE = null, DRAFT = null, DIRTY = false, FILTER = 'queued', TAB = 'queue', Q = '', BOARD = '', RANGE = 7;
+const BOARDS = { indeed:'Indeed', glassdoor:'Glassdoor', ziprecruiter:'ZipRecruiter', greenhouse:'Greenhouse', lever:'Lever', ashby:'Ashby', rippling:'Rippling', manual:'Added by link' };
+const PITCH_DEFAULTS = {
+  receptionist: 'Hi, I noticed {company} is hiring a {title}[ in {city}]. While you look for the right person, we set up an AI receptionist that answers every call 24/7, sounds natural, and books appointments straight into your calendar, so no call goes to voicemail. Would it be worth a quick 3-minute look at how it would answer for {company}?',
+  web_design: "Hi, I saw {company} is looking for a {title}. We're a small web design studio and we can usually have a finished, mobile-friendly site ready for review in a few days, built around your services and reviews, with no long contract. Want me to put together a free preview for {company} so you can see it before deciding anything?",
+  seo: 'Hi, I noticed {company} is hiring for {title}. We help local businesses[ around {city}] show up higher on Google by adding a new location and service page every month and cleaning up their Google Business Profile. Would a quick look at where {company} ranks today be helpful?',
+  custom: 'Hi, I saw {company} is hiring a {title}[ in {city}]. We help small businesses cover that kind of work with a website, Google visibility and an AI receptionist that picks up every call. Would a quick 3-minute walkthrough be useful?',
+};
+function fillPitch(tpl, c, t, city) {
+  const v = { company: String(c || ''), title: String(t || '').toLowerCase(), city: String(city || '') };
+  return String(tpl)
+    .replace(/\[([^\]]*)\]/g, (m, seg) => [...seg.matchAll(/\{(\w+)\}/g)].some(x => !v[x[1]]) ? '' : seg)
+    .replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m))
+    .replace(/\s+/g, ' ').replace(/\s+([.,?!])/g, '$1').trim();
+}
+const tplFor = cat => ((DRAFT && DRAFT.pitches && DRAFT.pitches[cat]) || PITCH_DEFAULTS[cat] || PITCH_DEFAULTS.custom);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ago = t => { if (!t) return '—'; const s = (Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s/60)+'m ago' : s < 86400 ? Math.floor(s/3600)+'h ago' : Math.floor(s/86400)+'d ago'; };
@@ -231,7 +322,7 @@ function delTitle(i){
   fix(t);
 }
 
-function markDirty(){ DIRTY = true; $('#dirty').textContent = 'Unsaved changes'; }
+function markDirty(){ DIRTY = true; $('#dirty').textContent = 'Unsaved changes'; const sb = $('#savebar'); if (sb) sb.classList.remove('hide'); }
 function readForm(){
   DRAFT.enabled = $('#s_enabled').checked;
   DRAFT.dailyCap = Number($('#s_cap').value) || 120;
@@ -246,6 +337,7 @@ function readForm(){
   f.companySizes = SIZES.map(s => s[0]).filter(k => $('#sz_'+k).checked);
   f.excludeWords = $('#f_excl').value;
   f.levels = ['entry','mid','senior'].filter(k => $('#lv_'+k).checked);
+  DRAFT.pitches = {}; Object.keys(PITCH_DEFAULTS).forEach(k => { const el = $('#pt_'+k); const v = el ? el.value.trim() : ''; if (v) DRAFT.pitches[k] = v; });
   DRAFT.applicant = { firstName: $('#a_first').value.trim(), lastName: $('#a_last').value.trim(), email: $('#a_email').value.trim(), phone: $('#a_phone').value.trim() };
 }
 
@@ -277,11 +369,14 @@ function renderSettings(){
   $('#f_sizes').innerHTML = SIZES.map(([k,l]) => `<label><input id="sz_${k}" type="checkbox" ${ (f.companySizes||[]).includes(k) ? 'checked':''}> ${l}</label>`).join('');
   $('#f_excl').value = f.excludeWords || '';
   ['entry','mid','senior'].forEach(k => $('#lv_'+k).checked = !Array.isArray(f.levels) || !f.levels.length || f.levels.includes(k));
+  const PN = { receptionist:'Receptionist', web_design:'Web design', seo:'SEO', custom:'General' };
+  $('#pitches').innerHTML = Object.keys(PITCH_DEFAULTS).map(k => `<div class="field"><label>${PN[k]}</label><textarea id="pt_${k}" style="min-height:90px" placeholder="${esc(PITCH_DEFAULTS[k])}">${esc((s.pitches||{})[k]||'')}</textarea><div class="pv" id="pv_${k}"></div></div>`).join('');
+  renderPitchPreviews();
   const a = s.applicant || {};
   $('#a_first').value = a.firstName || ''; $('#a_last').value = a.lastName || ''; $('#a_email').value = a.email || ''; $('#a_phone').value = a.phone || '';
   const cap = Number(s.dailyCap)||120;
   $('#costnote').textContent = `About ${cap} postings a day, roughly $${(cap*30*0.0008).toFixed(2)}–$${(cap*30*0.0015+3).toFixed(2)} a month in Apify credits.`;
-  document.querySelectorAll('#app .card input, #app .card select, #app .card textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat' && el.id !== 'r_file') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); if (el.id.startsWith('a_')) renderApplicantNote(); }; });
+  document.querySelectorAll('#app [data-set] input, #app [data-set] select, #app [data-set] textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat' && el.id !== 'r_file') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); if (el.id.startsWith('a_')) renderApplicantNote(); if (el.id.startsWith('pt_')) renderPitchPreviews(); }; });
   renderMix();
 }
 
@@ -293,18 +388,30 @@ function renderKpis(){
 }
 
 function renderJobs(){
-  const rows = (STATE.rows||[]).filter(r => FILTER === 'all' || r.status === FILTER);
+  const all = STATE.rows||[];
+  const boards = [...new Set(all.map(r => r.source).filter(Boolean))];
+  $('#q_board').innerHTML = '<option value="">All boards</option>' + boards.map(b => `<option value="${esc(b)}" ${BOARD===b?'selected':''}>${esc(BOARDS[b]||b)}</option>`).join('');
+  const q = Q.toLowerCase();
+  const rows = all.filter(r => (FILTER === 'all' || r.status === FILTER) && (!BOARD || r.source === BOARD)
+    && (!q || [r.company, r.title, r.search_title, r.city, r.region].join(' ').toLowerCase().includes(q)));
+  $('#t_q').textContent = (STATE.counts||{}).queued || '';
   const c = STATE.counts||{};
   $('#chips').innerHTML = [['queued','Queued'],['processing','Processing'],['completed','Completed'],['failed','Failed'],['all','All']]
     .map(([k,l]) => `<button class="chip ${FILTER===k?'on':''}" data-f="${k}">${l} ${k==='all'?(STATE.rows||[]).length:(c[k]||0)}</button>`).join('');
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; renderJobs(); });
-  if (!rows.length) { $('#jobs').innerHTML = `<div class="empty">Nothing ${FILTER==='all'?'yet':FILTER} right now.</div>`; return; }
+  window.__rows = rows;
+  if (!rows.length) { $('#jobs').innerHTML = `<div class="empty">${q||BOARD ? 'No jobs match.' : 'Nothing '+(FILTER==='all'?'yet':FILTER)+' right now.'}</div>`; return; }
   const pay = r => { const a = r.salary_min, b = r.salary_max; if (!a && !b) return ''; const p = String(r.salary_period||'').toLowerCase(); const u = /hour/.test(p)?'/hr':/year|annual/.test(p)?'/yr':/month/.test(p)?'/mo':''; const f = n => n >= 1000 ? '$'+Math.round(n/1000)+'k' : '$'+n; return ' · '+(a&&b&&a!==b ? f(a)+'–'+f(b) : f(a||b))+u; };
   $('#jobs').innerHTML = rows.map(r => `<div class="job">
     <div><h3>${esc(r.company)} <span class="pill ${esc(r.status)}">${esc(r.status)}</span></h3>
       <div class="meta">${esc(r.title||r.search_title)} · ${esc([r.city, r.region].filter(Boolean).join(', ') || 'location n/a')}${esc(pay(r))} · ${esc(r.source)} · posted ${esc(ago(r.posted_at))}${r.remote?' · remote':''}${r.company_size?' · '+esc(r.company_size)+' staff':''}${r.status_note?' · '+esc(r.status_note):''}${r.claimed_by&&r.status!=='queued'?' · worker: '+esc(r.claimed_by):''}</div></div>
-    <div class="acts"><a class="btn btn-sm btn-line" href="${esc(r.job_url)}" target="_blank" rel="noopener">Posting</a><button class="btn btn-sm btn-line" data-copy="${r.id}">Copy pitch</button></div>
+    <div class="acts"><a class="btn btn-sm btn-line" href="${esc(r.job_url)}" target="_blank" rel="noopener">Posting</a><button class="btn btn-sm btn-line" data-copy="${r.id}">Copy pitch</button>${r.status==='queued' ? `<button class="btn btn-sm btn-line" data-st="failed" data-id="${r.id}">Skip</button>` : r.status!=='processing' ? `<button class="btn btn-sm btn-line" data-st="queued" data-id="${r.id}">Retry</button>` : ''}</div>
     <div class="pitch">${esc(r.pitch)}</div></div>`).join('');
+  document.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = '…';
+    try { const x = await call({ op:'set_status', id:+b.dataset.id, status:b.dataset.st, note: b.dataset.st === 'failed' ? 'skipped from dashboard' : 'retry from dashboard' }); if (!x.ok) throw new Error(x.error||'error'); await load(); }
+    catch(e){ b.textContent = 'Failed'; }
+  });
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const r = rows.find(x => String(x.id) === b.dataset.copy); try { await navigator.clipboard.writeText(r.pitch); b.textContent = 'Copied'; } catch(e) { b.textContent = 'Copy failed'; } });
 }
 
@@ -314,6 +421,13 @@ function renderApplicantNote(){
   if (!a.email) miss.push('email'); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) miss.push('a valid email');
   if (!a.phone) miss.push('phone'); if (!(STATE && STATE.resume)) miss.push('resume PDF');
   $('#a_note').textContent = miss.length ? 'Missing: ' + miss.join(', ') + '. The worker leaves those blank.' : 'All set. The worker will use these on every application.';
+  const total = 5, done = total - miss.length, pct = Math.round(done / total * 100);
+  $('#p_bar').style.width = pct + '%';
+  $('#p_pct').textContent = 'Profile ' + pct + '% complete' + (miss.length ? ' · missing ' + miss.join(', ') : ' · ready');
+  $('#t_p').textContent = miss.length ? pct + '%' : '';
+}
+function renderPitchPreviews(){
+  Object.keys(PITCH_DEFAULTS).forEach(k => { const el = $('#pv_'+k); if (el) el.textContent = 'Preview: ' + fillPitch(tplFor(k), 'Sunrise Dental', 'receptionist', 'Austin'); });
 }
 function renderResume(){
   const r = STATE && STATE.resume, w = $('#r_delwrap');
@@ -346,8 +460,71 @@ $('#r_file').onchange = async () => {
   } catch(e){ $('#r_info').textContent = e.auth ? 'Signed out' : 'Upload failed: '+e.message; }
 };
 
-function editing(){ const a = document.activeElement; return !!(a && a.closest && a.closest('#app .card') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !a.closest('#jobs')); }
-function render(){ renderKpis(); if (!DIRTY && !editing()) renderSettings(); renderResume(); renderJobs(); $('#ep').textContent = API; }
+function editing(){ const a = document.activeElement; return !!(a && a.closest && a.closest('#app [data-set]') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); }
+function renderAnalytics(){
+  const now = Date.now(), since = RANGE ? now - RANGE*864e5 : 0;
+  const all = (STATE.rows||[]), rows = all.filter(r => Date.parse(r.created_at||0) >= since);
+  $('#a_range').innerHTML = [[1,'Today'],[7,'7 days'],[30,'30 days'],[0,'All']].map(([v,l]) => `<button class="chip ${RANGE===v?'on':''}" data-rg="${v}">${l}</button>`).join('');
+  document.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { RANGE = +b.dataset.rg; renderAnalytics(); });
+  const c = s => rows.filter(r => r.status === s).length, done = c('completed'), fail = c('failed'), tried = done + fail;
+  $('#a_kpis').innerHTML = [['Added', rows.length], ['Applied', done], ['Failed or skipped', fail], ['Still queued', c('queued')], ['Success rate', tried ? Math.round(done/tried*100)+'%' : '—']]
+    .map(([l,v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const days = Math.min(RANGE || 30, 30) || 1, buckets = [];
+  for (let i = days-1; i >= 0; i--) { const d = new Date(now - i*864e5); buckets.push({ k: d.toISOString().slice(0,10), l: (d.getMonth()+1)+'/'+d.getDate(), n: 0 }); }
+  all.forEach(r => { const k = String(r.created_at||'').slice(0,10), b = buckets.find(x => x.k === k); if (b) b.n++; });
+  const max = Math.max(1, ...buckets.map(b => b.n));
+  $('#a_days').innerHTML = buckets.map(b => `<div title="${b.n} on ${b.l}"><span>${b.n||''}</span><i style="height:${b.n/max*90}%"></i>${days<=14?b.l:''}</div>`).join('');
+  const group = (key) => { const m = {}; rows.forEach(r => { const k = key(r) || '—'; const o = m[k] = m[k] || { n:0, done:0, fail:0, q:0 }; o.n++; if (r.status==='completed') o.done++; if (r.status==='failed') o.fail++; if (r.status==='queued') o.q++; }); return Object.entries(m).sort((a,b) => b[1].n - a[1].n); };
+  const tbl = (g, name) => '<tr><th>'+name+'</th><th>Added</th><th>Applied</th><th>Failed</th><th>Queued</th></tr>' + (g.length ? g.map(([k,o]) => `<tr><td>${esc(k)}</td><td>${o.n}</td><td>${o.done}</td><td>${o.fail}</td><td>${o.q}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">No jobs in this range.</td></tr>');
+  $('#a_boards').innerHTML = tbl(group(r => BOARDS[r.source] || r.source), 'Board');
+  $('#a_cats').innerHTML = tbl(group(r => CATS[r.category] || r.category), 'Pitch');
+  const fm = {}; rows.filter(r => r.status === 'failed').forEach(r => { const k = String(r.status_note || 'no reason given').replace(/\s*\(.*$/, '').slice(0, 80); fm[k] = (fm[k]||0) + 1; });
+  const fe = Object.entries(fm).sort((a,b) => b[1]-a[1]);
+  $('#a_fail').innerHTML = '<tr><th>Reason</th><th>Jobs</th></tr>' + (fe.length ? fe.map(([k,n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('') : '<tr><td colspan="2" class="muted">No failures in this range.</td></tr>');
+}
+function renderWorkers(){
+  const m = {}; (STATE.rows||[]).forEach(r => { if (!r.claimed_by) return; const o = m[r.claimed_by] = m[r.claimed_by] || { n:0, done:0, fail:0, last:0, busy:0 }; o.n++; if (r.status==='completed') o.done++; if (r.status==='failed') o.fail++; if (r.status==='processing') o.busy++; o.last = Math.max(o.last, Date.parse(r.updated_at||0)||0); });
+  const e = Object.entries(m).sort((a,b) => b[1].last - a[1].last);
+  $('#w_list').innerHTML = '<tr><th>Worker</th><th>Last active</th><th>Jobs handled</th><th>Applied</th><th>Failed</th><th>Working now</th></tr>' + (e.length ? e.map(([k,o]) => `<tr><td>${esc(k)}</td><td>${esc(ago(o.last))}</td><td>${o.n}</td><td>${o.done}</td><td>${o.fail}</td><td>${o.busy}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">No worker has claimed a job yet.</td></tr>');
+}
+function showTab(t){
+  TAB = ['queue','search','profile','analytics','worker'].includes(t) ? t : 'queue';
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
+  document.querySelectorAll('section[data-tab]').forEach(x => x.classList.toggle('hide', x.dataset.tab !== TAB));
+  $('#savebar').classList.toggle('hide', !(TAB === 'search' || TAB === 'profile' || DIRTY));
+  try { history.replaceState(null, '', '#'+TAB); } catch(e) {}
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function render(){ renderKpis(); if (!DIRTY && !editing()) renderSettings(); renderResume(); renderJobs(); renderAnalytics(); renderWorkers(); $('#ep').textContent = API; showTab(TAB); }
+
+// queue toolbar
+$('#q_search').oninput = () => { Q = $('#q_search').value.trim(); renderJobs(); };
+$('#q_board').onchange = () => { BOARD = $('#q_board').value; renderJobs(); };
+$('#q_csv').onclick = () => {
+  const cols = ['id','status','company','title','city','region','source','category','salary_min','salary_max','salary_period','posted_at','job_url','status_note','claimed_by','created_at','updated_at','pitch'];
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = [cols.join(',')].concat((window.__rows||[]).map(r => cols.map(c => q(r[c])).join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' })); a.download = 'job-leads-' + new Date().toISOString().slice(0,10) + '.csv'; a.click();
+};
+
+// add job by link
+let J_EDITED = false;
+function jPitch(){ if (J_EDITED) return; $('#j_pitch').value = fillPitch(tplFor($('#j_cat').value), $('#j_company').value.trim() || '{company}', $('#j_title').value.trim() || 'team member', $('#j_city').value.trim()); }
+['#j_company','#j_title','#j_city','#j_cat'].forEach(id => $(id).oninput = $(id).onchange = jPitch);
+$('#j_pitch').oninput = () => { J_EDITED = true; };
+$('#addjob').ontoggle = () => { if ($('#addjob').open) jPitch(); };
+$('#j_add').onclick = async () => {
+  const body = { op:'add_job', url: $('#j_url').value.trim(), company: $('#j_company').value.trim(), title: $('#j_title').value.trim(), city: $('#j_city').value.trim(), category: $('#j_cat').value, pitch: $('#j_pitch').value.trim() };
+  if (!/^https?:\/\//i.test(body.url)) { $('#j_msg').textContent = 'Paste the full job link.'; return; }
+  if (!body.company) { $('#j_msg').textContent = 'Add the company name.'; return; }
+  if (/\{company\}/.test(body.pitch)) body.pitch = fillPitch(body.pitch, body.company, body.title || 'team member', body.city);
+  $('#j_msg').textContent = 'Adding…';
+  try { const x = await call(body); if (!x.ok) throw new Error(x.error||'error');
+    ['#j_url','#j_company','#j_title','#j_city'].forEach(id => $(id).value = ''); J_EDITED = false; jPitch();
+    $('#j_msg').textContent = 'Added to the queue.'; FILTER = 'queued'; await load(); }
+  catch(e){ $('#j_msg').textContent = e.auth ? 'Signed out' : 'Could not add: '+e.message; }
+};
+TAB = (location.hash || '#queue').slice(1);
 
 $('#addbtn').onclick = () => {
   const v = $('#newtitle').value.trim(); if (!v) return;
