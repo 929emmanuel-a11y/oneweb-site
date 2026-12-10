@@ -462,6 +462,21 @@ function renderProfiles(){
 }
 document.addEventListener('click', () => { if (PF_MENU && STATE) { PF_MENU = null; PF_DEL = null; renderProfiles(); } });
 
+function applyFill(fill, mode){
+  const d = PF.data, got = [];
+  const fp = (fill && typeof fill.prefs === 'object' && fill.prefs) || {};
+  PF_PREFS.forEach(([k]) => { const v = String(fp[k] == null ? '' : fp[k]).trim(); if (v && (mode === 'rewrite' || !d.prefs[k]) && d.prefs[k] !== v) { d.prefs[k] = v; if (!got.includes('prefs')) got.push('prefs'); } });
+  Object.keys(PF_LISTS).forEach(sec => {
+    const keys = PF_LISTS[sec].fields.map(f => f[0]);
+    const arr = (Array.isArray(fill[sec]) ? fill[sec] : []).slice(0, 30)
+      .map(it => { const o = {}; keys.forEach(k => o[k] = String((it && it[k] != null) ? it[k] : (typeof it === 'string' && keys.length === 1 ? it : '')).trim()); return o; })
+      .filter(o => keys.some(k => o[k]));
+    if (arr.length && (mode === 'rewrite' || !(d[sec] || []).length)) { d[sec] = arr; got.push(sec); }
+  });
+  const ctx = String(fill.context || '').trim();
+  if (ctx && (mode === 'rewrite' || !d.context)) { d.context = ctx; got.push('context'); }
+  return got;
+}
 function openProfile(p){
   PF = JSON.parse(JSON.stringify(p)); PF.data = Object.assign(blankData(), PF.data || {});
   ['personal','prefs'].forEach(k => PF.data[k] = PF.data[k] || {});
@@ -500,6 +515,12 @@ function drawEditor(){
         <span class="muted" id="pf_rinfo">${r ? `Resume PDF: <b style="color:var(--txt)">${esc(r.name)}</b> · ${Math.max(1, Math.round((r.size||0)/1024))} KB` : 'No resume PDF yet. Use a one-page pitch PDF, not a real resume.'}</span>
         <span class="row" style="gap:8px">${r ? '<button class="btn btn-sm btn-line" id="pf_rdl">Download</button><button class="btn btn-sm btn-line" id="pf_rdel">Remove</button>' : ''}<button class="btn btn-sm ${r ? 'btn-line' : 'btn-gold'}" id="pf_rup">${r ? 'Replace PDF' : 'Upload PDF'}</button><input type="file" id="pf_rfile" accept="application/pdf" class="hide"></span>
       </div>
+      <div class="row" style="margin-top:14px;align-items:center;gap:12px"><button class="btn btn-sm btn-line" id="pf_ai_open">✨ Generate with AI</button><span class="muted" id="pf_ai_msg">${esc(PF._aiMsg||'')}</span></div>
+      <div id="pf_ai" class="${PF._ai ? '' : 'hide'}" style="margin-top:12px">
+        <div class="field"><label>What is this profile for?</label><textarea id="pf_ai_note" placeholder="e.g. Receptionist and front desk jobs at small local businesses. Add any real details you want used: past jobs, skills, certifications.">${esc(PF._aiNote||'')}</textarea></div>
+        <div class="row" style="align-items:center"><select id="pf_ai_mode" style="max-width:300px"><option value="fill" ${PF._aiMode==='rewrite'?'':'selected'}>Fill empty sections only</option><option value="rewrite" ${PF._aiMode==='rewrite'?'selected':''}>Rewrite everything except personal info</option></select><button class="btn btn-gold btn-sm" id="pf_ai_go">Generate</button></div>
+        <p class="muted" style="margin:8px 0 0">Writes from your real info only and never invents employers, schools or certifications. Personal information is not sent or changed. Takes 30 to 60 seconds, and nothing is saved until you hit Save profile.</p>
+      </div>
     </div>
     <details class="sec" id="sec_personal" ${open('personal')}><summary>Personal information <span class="ok"></span></summary><div class="body"><div class="fg">${PF_PERSONAL.map(([k,l,o]) => fieldHtml('personal', k, l, o, d.personal[k])).join('')}</div></div></details>
     <details class="sec" id="sec_prefs" ${open('prefs')}><summary>Job preferences</summary><div class="body"><div class="fg">${PF_PREFS.map(([k,l,o]) => fieldHtml('prefs', k, l, o, d.prefs[k])).join('')}</div><p class="muted" style="margin:4px 0 0">Veteran, disability and race questions are optional and only used when a form asks.</p></div></details>
@@ -528,6 +549,21 @@ function drawEditor(){
       await load(); drawEditor(); $('#pf_state').textContent = 'Saved';
     } catch(e){ $('#pf_state').textContent = e.auth ? 'Signed out' : 'Could not save: ' + e.message; }
     btn.disabled = false;
+  };
+  $('#pf_ai_open').onclick = () => { PF._ai = !PF._ai; $('#pf_ai').classList.toggle('hide', !PF._ai); if (PF._ai) $('#pf_ai_note').focus(); };
+  $('#pf_ai_note').oninput = () => { PF._aiNote = $('#pf_ai_note').value; };
+  $('#pf_ai_mode').onchange = () => { PF._aiMode = $('#pf_ai_mode').value; };
+  $('#pf_ai_go').onclick = async () => {
+    const btn = $('#pf_ai_go'); btn.disabled = true; btn.textContent = 'Generating…'; $('#pf_ai_msg').textContent = 'Writing your profile, about 30 to 60 seconds…';
+    const mode = $('#pf_ai_mode').value, data = JSON.parse(JSON.stringify(PF.data)); delete data.personal;
+    try {
+      const x = await call({ op:'profile_ai_fill', id: PF.id, note: $('#pf_ai_note').value.trim(), mode, data });
+      if (!x.ok) throw new Error(x.error || 'error');
+      const got = applyFill(x.fill || {}, mode);
+      PF._open = Object.assign(PF._open || {}); got.forEach(k => PF._open[k] = true);
+      PF._aiMsg = got.length ? 'AI filled ' + got.map(k => ({ prefs:'job preferences', context:'additional context' }[k] || (PF_LISTS[k] ? PF_LISTS[k].label.toLowerCase() : k))).join(', ') + '. Review it, then hit Save profile.' : 'Nothing to fill: those sections already have content. Pick "Rewrite everything" to redo them.';
+      PF._ai = false; if (got.length) PF_DIRTY = true; drawEditor(); if (got.length) pfMark();
+    } catch(e){ $('#pf_ai_msg').textContent = e.auth ? 'Signed out' : 'AI failed: ' + e.message; btn.disabled = false; btn.textContent = 'Generate'; }
   };
   $('#pf_rup').onclick = () => { if (!PF.id) { $('#pf_rinfo').textContent = 'Create the profile first, then upload the PDF.'; return; } $('#pf_rfile').click(); };
   $('#pf_rfile').onchange = async () => {
