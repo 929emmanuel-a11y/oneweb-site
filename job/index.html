@@ -109,6 +109,29 @@ code{background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
   </div>
 
   <div class="card">
+    <h2>Applicant details</h2>
+    <p class="muted" style="margin-top:-6px">What the worker types into each application form. Replies to the pitch come back here, so use the business email and Google Voice number.</p>
+    <div class="row">
+      <div class="field"><label>First name</label><input id="a_first" type="text" autocomplete="off"></div>
+      <div class="field"><label>Last name</label><input id="a_last" type="text" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Email</label><input id="a_email" type="text" autocomplete="off" placeholder="emmanuel@onewebonline.com"></div>
+      <div class="field"><label>Phone</label><input id="a_phone" type="text" autocomplete="off" placeholder="(555) 555-5555"></div>
+    </div>
+    <div class="field"><label>Resume upload (PDF)</label>
+      <p class="muted" style="margin:0 0 8px">Uploaded wherever a form asks for a resume. Use a one-page pitch PDF, not a real resume. Saves right away, no need to hit Save settings.</p>
+      <div class="row" style="align-items:center">
+        <span id="r_info" class="muted" style="flex:1;min-width:180px">No PDF uploaded</span>
+        <input id="r_file" type="file" accept="application/pdf" class="hide">
+        <button id="r_pick" class="btn btn-sm btn-line">Upload PDF</button>
+        <span id="r_delwrap"></span>
+      </div>
+    </div>
+    <p class="muted" id="a_note" style="margin:0"></p>
+  </div>
+
+  <div class="card">
     <h2>Title mix</h2>
     <p class="muted" style="margin-top:-6px">How the daily cap is split. Change one and the others adjust so the total stays 100%.</p>
     <table class="mix"><tbody id="mix"></tbody></table>
@@ -217,6 +240,7 @@ function readForm(){
   f.dropUnknownPay = $('#f_unknown').value === 'drop';
   f.companySizes = SIZES.map(s => s[0]).filter(k => $('#sz_'+k).checked);
   f.excludeWords = $('#f_excl').value;
+  DRAFT.applicant = { firstName: $('#a_first').value.trim(), lastName: $('#a_last').value.trim(), email: $('#a_email').value.trim(), phone: $('#a_phone').value.trim() };
 }
 
 function renderMix(){
@@ -246,9 +270,11 @@ function renderSettings(){
   $('#f_remote').value = f.remote || 'any'; $('#f_unknown').value = f.dropUnknownPay ? 'drop' : 'keep';
   $('#f_sizes').innerHTML = SIZES.map(([k,l]) => `<label><input id="sz_${k}" type="checkbox" ${ (f.companySizes||[]).includes(k) ? 'checked':''}> ${l}</label>`).join('');
   $('#f_excl').value = f.excludeWords || '';
+  const a = s.applicant || {};
+  $('#a_first').value = a.firstName || ''; $('#a_last').value = a.lastName || ''; $('#a_email').value = a.email || ''; $('#a_phone').value = a.phone || '';
   const cap = Number(s.dailyCap)||120;
   $('#costnote').textContent = `About ${cap} postings a day, roughly $${(cap*30*0.0008).toFixed(2)}–$${(cap*30*0.0015+3).toFixed(2)} a month in Apify credits.`;
-  document.querySelectorAll('#app .card input, #app .card select, #app .card textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); }; });
+  document.querySelectorAll('#app .card input, #app .card select, #app .card textarea').forEach(el => { if (!el.dataset.pct && el.id !== 'newtitle' && el.id !== 'newcat' && el.id !== 'r_file') el.oninput = el.onchange = () => { readForm(); markDirty(); if (el.id === 's_cap') renderMix(); if (el.id.startsWith('a_')) renderApplicantNote(); }; });
   renderMix();
 }
 
@@ -275,7 +301,45 @@ function renderJobs(){
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const r = rows.find(x => String(x.id) === b.dataset.copy); try { await navigator.clipboard.writeText(r.pitch); b.textContent = 'Copied'; } catch(e) { b.textContent = 'Copy failed'; } });
 }
 
-function render(){ renderKpis(); if (!DIRTY) renderSettings(); renderJobs(); $('#ep').textContent = API; }
+function renderApplicantNote(){
+  const a = (DRAFT && DRAFT.applicant) || {}, miss = [];
+  if (!a.firstName) miss.push('first name'); if (!a.lastName) miss.push('last name');
+  if (!a.email) miss.push('email'); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) miss.push('a valid email');
+  if (!a.phone) miss.push('phone'); if (!(STATE && STATE.resume)) miss.push('resume PDF');
+  $('#a_note').textContent = miss.length ? 'Missing: ' + miss.join(', ') + '. The worker leaves those blank.' : 'All set. The worker will use these on every application.';
+}
+function renderResume(){
+  const r = STATE && STATE.resume, w = $('#r_delwrap');
+  if (r && r.name) {
+    $('#r_info').innerHTML = `<b style="color:var(--txt)">${esc(r.name)}</b> · ${Math.max(1, Math.round((r.size||0)/1024))} KB · uploaded ${esc(ago(r.uploadedAt))}`;
+    $('#r_pick').textContent = 'Replace PDF';
+    w.innerHTML = '<button class="btn btn-sm btn-line" id="r_del">Remove</button>';
+    $('#r_del').onclick = () => {
+      w.innerHTML = '<button class="btn btn-sm btn-bad" id="r_yes">Confirm remove</button> <button class="btn btn-sm btn-line" id="r_no">Cancel</button>';
+      $('#r_no').onclick = renderResume;
+      $('#r_yes').onclick = async () => { $('#r_info').textContent = 'Removing…'; try { const x = await call({ op:'resume_delete' }); if (!x.ok) throw new Error(x.error||'error'); await load(); } catch(e){ $('#r_info').textContent = 'Could not remove: '+e.message; } };
+    };
+  } else {
+    $('#r_info').textContent = 'No PDF uploaded'; $('#r_pick').textContent = 'Upload PDF'; w.innerHTML = '';
+  }
+  renderApplicantNote();
+}
+$('#r_pick').onclick = () => $('#r_file').click();
+$('#r_file').onchange = async () => {
+  const f = $('#r_file').files[0]; $('#r_file').value = '';
+  if (!f) return;
+  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { $('#r_info').textContent = 'That is not a PDF.'; return; }
+  if (f.size > 2*1024*1024) { $('#r_info').textContent = 'PDF is over 2 MB. Make it smaller.'; return; }
+  $('#r_info').textContent = 'Uploading ' + f.name + '…';
+  try {
+    const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => no(new Error('read failed')); fr.readAsDataURL(f); });
+    const x = await call({ op:'resume_put', name: f.name, size: f.size, data });
+    if (!x.ok) throw new Error(x.error||'error');
+    await load();
+  } catch(e){ $('#r_info').textContent = e.auth ? 'Signed out' : 'Upload failed: '+e.message; }
+};
+
+function render(){ renderKpis(); if (!DIRTY) renderSettings(); renderResume(); renderJobs(); $('#ep').textContent = API; }
 
 $('#addbtn').onclick = () => {
   const v = $('#newtitle').value.trim(); if (!v) return;
